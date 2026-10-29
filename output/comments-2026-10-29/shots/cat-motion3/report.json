@@ -1,0 +1,232 @@
+[
+  {
+    "file": "motion-press-end.jpg",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "group": "press",
+    "issues": [],
+    "frames": {
+      "start": {
+        "file": "motion-press-start.jpg",
+        "source": "Page.captureScreenshot",
+        "timeMs": 4508
+      },
+      "mid": {
+        "file": "motion-press-mid.jpg",
+        "source": "Page.screencastFrame",
+        "timeMs": 5075
+      },
+      "end": {
+        "file": "motion-press-end.jpg",
+        "source": "Page.captureScreenshot",
+        "timeMs": 6564
+      }
+    },
+    "sampling": {
+      "mode": "action",
+      "step": 4,
+      "action": "click",
+      "raw": "click .slot"
+    },
+    "durationMs": 6564,
+    "sequence": {
+      "file": "motion-press-sequence.png",
+      "width": 2656,
+      "height": 1376,
+      "columns": 4,
+      "items": [
+        {
+          "naturalWidth": 1440,
+          "naturalHeight": 900,
+          "width": 640,
+          "height": 400,
+          "labelHeight": 32,
+          "x": 24,
+          "y": 24,
+          "label": "0.000 s",
+          "labelY": 432
+        },
+        {
+          "naturalWidth": 1440,
+          "naturalHeight": 900,
+          "width": 640,
+          "height": 400,
+          "labelHeight": 32,
+          "x": 680,
+          "y": 24,
+          "label": "0.597 s",
+          "labelY": 432
+        },
+        {
+          "naturalWidth": 1440,
+          "naturalHeight": 900,
+          "width": 640,
+          "height": 400,
+          "labelHeight": 32,
+          "x": 1336,
+          "y": 24,
+          "label": "1.193 s",
+          "labelY": 432
+        },
+        {
+          "naturalWidth": 1440,
+          "naturalHeight": 900,
+          "width": 640,
+          "height": 400,
+          "labelHeight": 32,
+          "x": 1992,
+          "y": 24,
+          "label": "1.790 s",
+          "labelY": 432
+        },
+        {
+          "naturalWidth": 1440,
+          "naturalHeight": 900,
+          "width": 640,
+          "height": 400,
+          "labelHeight": 32,
+          "x": 24,
+          "y": 472,
+          "label": "2.387 s",
+          "labelY": 880
+        },
+        {
+          "naturalWidth": 1440,
+          "naturalHeight": 900,
+          "width": 640,
+          "height": 400,
+          "labelHeight": 32,
+          "x": 680,
+          "y": 472,
+          "label": "2.983 s",
+          "labelY": 880
+        },
+        {
+          "naturalWidth": 1440,
+          "naturalHeight": 900,
+          "width": 640,
+          "height": 400,
+          "labelHeight": 32,
+          "x": 1336,
+          "y": 472,
+          "label": "3.580 s",
+          "labelY": 880
+        },
+        {
+          "naturalWidth": 1440,
+          "naturalHeight": 900,
+          "width": 640,
+          "height": 400,
+          "labelHeight": 32,
+          "x": 1992,
+          "y": 472,
+          "label": "4.177 s",
+          "labelY": 880
+        },
+        {
+          "naturalWidth": 1440,
+          "naturalHeight": 900,
+          "width": 640,
+          "height": 400,
+          "labelHeight": 32,
+          "x": 24,
+          "y": 920,
+          "label": "4.773 s",
+          "labelY": 1328
+        },
+        {
+          "naturalWidth": 1440,
+          "naturalHeight": 900,
+          "width": 640,
+          "height": 400,
+          "labelHeight": 32,
+          "x": 680,
+          "y": 920,
+          "label": "5.370 s",
+          "labelY": 1328
+        },
+        {
+          "naturalWidth": 1440,
+          "naturalHeight": 900,
+          "width": 640,
+          "height": 400,
+          "labelHeight": 32,
+          "x": 1336,
+          "y": 920,
+          "label": "5.967 s",
+          "labelY": 1328
+        },
+        {
+          "naturalWidth": 1440,
+          "naturalHeight": 900,
+          "width": 640,
+          "height": 400,
+          "labelHeight": 32,
+          "x": 1992,
+          "y": 920,
+          "label": "6.564 s",
+          "labelY": 1328
+        }
+      ],
+      "frames": [
+        {
+          "timeMs": 0,
+          "sourceTimeMs": 0
+        },
+        {
+          "timeMs": 597,
+          "sourceTimeMs": 209
+        },
+        {
+          "timeMs": 1193,
+          "sourceTimeMs": 1192
+        },
+        {
+          "timeMs": 1790,
+          "sourceTimeMs": 1775
+        },
+        {
+          "timeMs": 2387,
+          "sourceTimeMs": 2375
+        },
+        {
+          "timeMs": 2983,
+          "sourceTimeMs": 2975
+        },
+        {
+          "timeMs": 3580,
+          "sourceTimeMs": 3575
+        },
+        {
+          "timeMs": 4177,
+          "sourceTimeMs": 4175
+        },
+        {
+          "timeMs": 4773,
+          "sourceTimeMs": 4742
+        },
+        {
+          "timeMs": 5370,
+          "sourceTimeMs": 5359
+        },
+        {
+          "timeMs": 5967,
+          "sourceTimeMs": 5792
+        },
+        {
+          "timeMs": 6564,
+          "sourceTimeMs": 6564
+        }
+      ]
+    },
+    "consistency": {
+      "status": "matched",
+      "reference": "motion-press-end.jpg",
+      "different": false,
+      "changedPixels": 0,
+      "maxTilePixels": 0,
+      "pixelRatio": 0
+    }
+  }
+]

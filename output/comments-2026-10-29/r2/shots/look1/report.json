@@ -1,0 +1,30 @@
+[
+  {
+    "file": "page.png",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "eyebrow",
+        "label": "标题上方的眉标",
+        "count": 1,
+        "examples": [
+          "span.mono「DATE DUE SLIP · REVIEW 0」"
+        ]
+      },
+      {
+        "rule": "englishLabel",
+        "label": "中文界面里的英文大写标签",
+        "count": 5,
+        "examples": [
+          "span.clock.mono「GUANGZHOU 14:20 UTC+8」",
+          "span.mono「CONTENTS」",
+          "span.card-h「FINISHED」"
+        ]
+      }
+    ]
+  }
+]

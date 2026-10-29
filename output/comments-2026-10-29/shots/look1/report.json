@@ -1,0 +1,40 @@
+[
+  {
+    "file": "page.png",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "englishLabel",
+        "label": "中文界面里的英文大写标签",
+        "count": 9,
+        "examples": [
+          "a.skip.mono「SKIP TO CONTENT」",
+          "div.clock「GUANGZHOU 10:53 UTC+8」",
+          "a.back.mono「← ALL WRITING」"
+        ]
+      },
+      {
+        "rule": "contrastLow",
+        "label": "文字对比度不达标（正文低于 4.5:1，大字低于 3:1）",
+        "count": 63,
+        "examples": [
+          "a.back.mono「← ALL WRITING」（2.88:1）",
+          "b「REVIEW」（1.00:1）",
+          "time「2026-01-26」（2.88:1）"
+        ]
+      },
+      {
+        "rule": "tightLeading",
+        "label": "多行正文行高过紧",
+        "count": 1,
+        "examples": [
+          "h1.post-title「数码杂谈 | Kindle PaperWhite」（1.32）"
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,44 @@
+[
+  {
+    "file": "stitch.png",
+    "width": 2000,
+    "height": 924,
+    "columns": 3,
+    "items": [
+      {
+        "naturalWidth": 1280,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 450,
+        "labelHeight": 32,
+        "x": 24,
+        "y": 24,
+        "label": "未读完",
+        "labelY": 482
+      },
+      {
+        "naturalWidth": 1280,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 450,
+        "labelHeight": 32,
+        "x": 680,
+        "y": 24,
+        "label": "读完了",
+        "labelY": 482
+      },
+      {
+        "naturalWidth": 390,
+        "naturalHeight": 844,
+        "width": 390,
+        "height": 844,
+        "labelHeight": 32,
+        "x": 1461,
+        "y": 24,
+        "label": "手机",
+        "labelY": 876
+      }
+    ],
+    "issues": []
+  }
+]
