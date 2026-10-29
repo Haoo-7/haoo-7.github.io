@@ -1,0 +1,116 @@
+---
+// 文末：首页那只黑猫坐在文末线上，读完的人在它旁边按一个爪印；下面是留言。
+// 数据全在浏览器里向 worker 取，静态页只放骨架。爪印就是点赞数
+import '../styles/notes.css';
+
+interface Props {
+  slug: string;
+}
+const { slug } = Astro.props;
+---
+<section class="notes" data-notes data-slug={slug} aria-labelledby="notes-h" lang="en">
+  <svg class="defs" width="0" height="0" aria-hidden="true">
+    <symbol id="paw" viewBox="0 0 12 12">
+      <ellipse cx="6" cy="8.2" rx="3.1" ry="2.6" />
+      <ellipse cx="2.1" cy="4.6" rx="1.15" ry="1.45" />
+      <ellipse cx="4.6" cy="2.6" rx="1.15" ry="1.5" />
+      <ellipse cx="7.4" cy="2.6" rx="1.15" ry="1.5" />
+      <ellipse cx="9.9" cy="4.6" rx="1.15" ry="1.45" />
+    </symbol>
+  </svg>
+
+  <div class="fin" data-end>
+    <!-- 和首页同一只猫：同一套路径，只是尾巴顺着线往右放平 -->
+    <div class="ecat asleep" data-ecat aria-hidden="true">
+      <svg viewBox="20 40 124 152">
+        <g class="ecat-breath">
+          <path class="ecat-ink" d="M92 184 C106 186 118 187 130 186 C138 185.5 142 182 141 177" fill="none" stroke-width="8" stroke-linecap="round" />
+          <path class="ecat-ink" d="M64 108 C48 108 40 120 39 134 C38 148 30 160 30 174 C30 185 37 190 46 190 L82 190 C91 190 98 185 98 174 C98 160 90 148 89 134 C88 120 80 108 64 108 Z" />
+          <path class="ecat-toe" d="M48 190 C48 184 52 181 56 181 C60 181 63 184 63 190 M65 190 C65 184 68 181 72 181 C76 181 80 184 80 190" />
+          <g class="ecat-head">
+            <path class="ecat-ink ecat-ear" d="M29 84 C28 68 29 54 33 46 C34 44 36 43.5 38 45 C45 51 52 57 57 64 Z" />
+            <path class="ecat-ink" d="M99 84 C100 68 99 54 95 46 C94 44 92 43.5 90 45 C83 51 76 57 71 64 Z" />
+            <path class="ecat-ink" d="M64 62 C86 62 102 74 102 94 C102 110 88 120 64 120 C40 120 26 110 26 94 C26 74 42 62 64 62 Z" />
+            <path class="ecat-whisk" d="M31 100 L9 96 M31 104 L10 107 M97 100 L119 96 M97 104 L118 107" />
+            <path class="ecat-nose" d="M62 101 L66 101 L64 103.2 Z" />
+            <path class="ecat-mouth" d="M60.5 105 Q62.2 107.4 64 105 Q65.8 107.4 67.5 105" />
+            <g class="ecat-eyes">
+              <ellipse class="ecat-white" cx="50" cy="92" rx="11" ry="11.5" />
+              <ellipse class="ecat-white" cx="78" cy="92" rx="11" ry="11.5" />
+              <g class="ecat-look">
+                <ellipse class="ecat-ink" cx="50" cy="92" rx="5" ry="5.8" />
+                <ellipse class="ecat-ink" cx="78" cy="92" rx="5" ry="5.8" />
+                <circle class="ecat-white" cx="52.5" cy="88.5" r="1.8" />
+                <circle class="ecat-white" cx="80.5" cy="88.5" r="1.8" />
+              </g>
+            </g>
+            <!-- 闭眼：两道下弯的细线，睡着和慢眨眼时出现 -->
+            <path class="ecat-lids" d="M41 93 Q50 99 59 93 M69 93 Q78 99 87 93" />
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="trail" data-trail aria-hidden="true"></div>
+    <button class="slot" type="button" aria-pressed="false" aria-describedby="end-ask" data-done>
+      <svg viewBox="0 0 12 12"><use href="#paw" transform="rotate(90 6 6)" /></svg>
+      <span class="sr" data-done-l>Leave a paw print: I finished this</span>
+    </button>
+
+    <div class="ask" id="end-ask">
+      <p class="ask-t" data-ask>Finished reading?</p>
+      <p class="ask-n" data-done-n aria-live="polite"></p>
+      <p class="ask-err" data-done-err role="status"></p>
+    </div>
+  </div>
+
+  <div class="notes-head">
+    <h2 id="notes-h">Notes <span class="mono" data-count></span></h2>
+    <button class="write" type="button" aria-expanded="false" aria-controls="note-form" data-write>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><use href="#paw" transform="rotate(90 6 6)" /></svg>Leave a note
+    </button>
+  </div>
+
+  <div class="form-wrap" data-form-wrap>
+    <form class="note-form" id="note-form" novalidate data-form>
+      <!-- 纸和内边距在里面这一层：外层收起时高度才能真正收到 0 -->
+      <div class="slip">
+      <svg class="slip-mark" viewBox="0 0 12 12" aria-hidden="true"><use href="#paw" transform="rotate(90 6 6)" /></svg>
+      <div class="fields">
+        <label class="f f-name">
+          <span class="mono">Name</span>
+          <input name="name" autocomplete="nickname" minlength="2" maxlength="20" required />
+        </label>
+        <label class="f f-email" data-email-field>
+          <span class="mono">Email</span>
+          <input name="email" type="email" autocomplete="email" inputmode="email" maxlength="320" />
+          <small>Only to send a one-time code. Never shown.</small>
+        </label>
+        <label class="f f-code" data-code-field hidden>
+          <span class="mono">Code</span>
+          <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" />
+          <small><span data-code-to></span><span class="sep">·</span><button type="button" data-resend>Resend</button><span class="sep">·</span><button type="button" data-change>Change email</button></small>
+        </label>
+        <label class="f f-body">
+          <span class="mono">Note <i data-left></i></span>
+          <textarea name="content" rows="4" minlength="2" maxlength="800" required lang="zh-CN"></textarea>
+        </label>
+      </div>
+      <div class="ts" data-ts hidden></div>
+      <div class="acts">
+        <button class="send" type="submit" data-post>Post note</button>
+        <button class="cancel" type="button" data-cancel>Cancel</button>
+        <p class="form-msg" data-msg role="status"></p>
+      </div>
+      </div>
+    </form>
+  </div>
+
+  <p class="list-msg" data-list-msg></p>
+  <ol class="note-list" data-list></ol>
+  <button class="more mono" type="button" data-more hidden>Earlier notes</button>
+</section>
+
+<script>
+  import '../scripts/notes';
+</script>
