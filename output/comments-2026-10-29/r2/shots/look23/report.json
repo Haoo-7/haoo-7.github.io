@@ -1,0 +1,76 @@
+[
+  {
+    "file": "3-postcard.png",
+    "target": "explore/3-postcard.html",
+    "name": "3-postcard",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "englishLabel",
+        "label": "中文界面里的英文大写标签",
+        "count": 9,
+        "examples": [
+          "span.clock.mono「GUANGZHOU 14:20 UTC+8」",
+          "span.mono「CONTENTS」",
+          "p.to「TO HAOO」"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "2-cat.png",
+    "target": "explore/2-cat.html",
+    "name": "2-cat",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "englishLabel",
+        "label": "中文界面里的英文大写标签",
+        "count": 2,
+        "examples": [
+          "span.clock.mono「GUANGZHOU 14:20 UTC+8」",
+          "span.mono「CONTENTS」"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "sheet.png",
+    "width": 1344,
+    "height": 480,
+    "columns": 2,
+    "items": [
+      {
+        "naturalWidth": 1440,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 400,
+        "labelHeight": 32,
+        "x": 24,
+        "y": 24,
+        "label": "3-postcard",
+        "labelY": 432
+      },
+      {
+        "naturalWidth": 1440,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 400,
+        "labelHeight": 32,
+        "x": 680,
+        "y": 24,
+        "label": "2-cat",
+        "labelY": 432
+      }
+    ],
+    "issues": []
+  }
+]

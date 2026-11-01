@@ -1,0 +1,172 @@
+[
+  {
+    "file": "motion-finish-end.jpg",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "group": "finish",
+    "issues": [],
+    "frames": {
+      "start": {
+        "file": "motion-finish-start.jpg",
+        "source": "Page.captureScreenshot",
+        "timeMs": 1569
+      },
+      "mid": {
+        "file": "motion-finish-mid.jpg",
+        "source": "Page.screencastFrame",
+        "timeMs": 1825
+      },
+      "end": {
+        "file": "motion-finish-end.jpg",
+        "source": "Page.captureScreenshot",
+        "timeMs": 3864
+      }
+    },
+    "sampling": {
+      "mode": "action",
+      "step": 4,
+      "action": "click",
+      "raw": "click .done"
+    },
+    "durationMs": 3864,
+    "sequence": {
+      "file": "motion-finish-sequence.png",
+      "width": 2656,
+      "height": 928,
+      "columns": 4,
+      "items": [
+        {
+          "naturalWidth": 1440,
+          "naturalHeight": 900,
+          "width": 640,
+          "height": 400,
+          "labelHeight": 32,
+          "x": 24,
+          "y": 24,
+          "label": "0.000 s",
+          "labelY": 432
+        },
+        {
+          "naturalWidth": 1440,
+          "naturalHeight": 900,
+          "width": 640,
+          "height": 400,
+          "labelHeight": 32,
+          "x": 680,
+          "y": 24,
+          "label": "0.552 s",
+          "labelY": 432
+        },
+        {
+          "naturalWidth": 1440,
+          "naturalHeight": 900,
+          "width": 640,
+          "height": 400,
+          "labelHeight": 32,
+          "x": 1336,
+          "y": 24,
+          "label": "1.104 s",
+          "labelY": 432
+        },
+        {
+          "naturalWidth": 1440,
+          "naturalHeight": 900,
+          "width": 640,
+          "height": 400,
+          "labelHeight": 32,
+          "x": 1992,
+          "y": 24,
+          "label": "1.656 s",
+          "labelY": 432
+        },
+        {
+          "naturalWidth": 1440,
+          "naturalHeight": 900,
+          "width": 640,
+          "height": 400,
+          "labelHeight": 32,
+          "x": 24,
+          "y": 472,
+          "label": "2.208 s",
+          "labelY": 880
+        },
+        {
+          "naturalWidth": 1440,
+          "naturalHeight": 900,
+          "width": 640,
+          "height": 400,
+          "labelHeight": 32,
+          "x": 680,
+          "y": 472,
+          "label": "2.760 s",
+          "labelY": 880
+        },
+        {
+          "naturalWidth": 1440,
+          "naturalHeight": 900,
+          "width": 640,
+          "height": 400,
+          "labelHeight": 32,
+          "x": 1336,
+          "y": 472,
+          "label": "3.312 s",
+          "labelY": 880
+        },
+        {
+          "naturalWidth": 1440,
+          "naturalHeight": 900,
+          "width": 640,
+          "height": 400,
+          "labelHeight": 32,
+          "x": 1992,
+          "y": 472,
+          "label": "3.864 s",
+          "labelY": 880
+        }
+      ],
+      "frames": [
+        {
+          "timeMs": 0,
+          "sourceTimeMs": 0
+        },
+        {
+          "timeMs": 552,
+          "sourceTimeMs": 375
+        },
+        {
+          "timeMs": 1104,
+          "sourceTimeMs": 941
+        },
+        {
+          "timeMs": 1656,
+          "sourceTimeMs": 1641
+        },
+        {
+          "timeMs": 2208,
+          "sourceTimeMs": 2025
+        },
+        {
+          "timeMs": 2760,
+          "sourceTimeMs": 2375
+        },
+        {
+          "timeMs": 3312,
+          "sourceTimeMs": 2375
+        },
+        {
+          "timeMs": 3864,
+          "sourceTimeMs": 3864
+        }
+      ]
+    },
+    "consistency": {
+      "status": "matched",
+      "reference": "motion-finish-end.jpg",
+      "different": false,
+      "changedPixels": 0,
+      "maxTilePixels": 0,
+      "pixelRatio": 0
+    }
+  }
+]

@@ -1,0 +1,33 @@
+[
+  {
+    "file": "stitch.png",
+    "width": 1344,
+    "height": 924,
+    "columns": 2,
+    "items": [
+      {
+        "naturalWidth": 1280,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 450,
+        "labelHeight": 32,
+        "x": 24,
+        "y": 24,
+        "label": "纸条打开",
+        "labelY": 482
+      },
+      {
+        "naturalWidth": 390,
+        "naturalHeight": 844,
+        "width": 390,
+        "height": 844,
+        "labelHeight": 32,
+        "x": 805,
+        "y": 24,
+        "label": "手机",
+        "labelY": 876
+      }
+    ],
+    "issues": []
+  }
+]

@@ -1,0 +1,77 @@
+[
+  {
+    "file": "stitch.png",
+    "width": 1344,
+    "height": 1526,
+    "columns": 2,
+    "items": [
+      {
+        "naturalWidth": 1280,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 450,
+        "labelHeight": 32,
+        "x": 24,
+        "y": 24,
+        "label": "读完了",
+        "labelY": 482
+      },
+      {
+        "naturalWidth": 1280,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 450,
+        "labelHeight": 32,
+        "x": 680,
+        "y": 24,
+        "label": "展开表单",
+        "labelY": 482
+      },
+      {
+        "naturalWidth": 1280,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 450,
+        "labelHeight": 32,
+        "x": 24,
+        "y": 522,
+        "label": "验证码",
+        "labelY": 980
+      },
+      {
+        "naturalWidth": 1280,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 450,
+        "labelHeight": 32,
+        "x": 680,
+        "y": 522,
+        "label": "发出",
+        "labelY": 980
+      },
+      {
+        "naturalWidth": 1280,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 450,
+        "labelHeight": 32,
+        "x": 24,
+        "y": 1020,
+        "label": "等审核",
+        "labelY": 1478
+      },
+      {
+        "naturalWidth": 1280,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 450,
+        "labelHeight": 32,
+        "x": 680,
+        "y": 1020,
+        "label": "保存失败",
+        "labelY": 1478
+      }
+    ],
+    "issues": []
+  }
+]
