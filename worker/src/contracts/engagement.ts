@@ -17,6 +17,24 @@ export const VerifyEmailCodeInputSchema = z.object({
   code: z.string().regex(/^\d{6}$/),
 });
 
+export const WechatChallengeInputSchema = z.object({
+  challengeId: z.string().min(1).max(256),
+}).strict();
+
+export const WechatMessageSchema = z.object({
+  toUserName: z.string().min(1).max(256),
+  fromUserName: z.string().min(1).max(256),
+  msgType: z.string().min(1).max(32),
+  content: z.string().optional(),
+  event: z.string().optional(),
+});
+
+export const WechatSignatureInputSchema = z.object({
+  signature: z.string().regex(/^[0-9a-f]{40}$/),
+  timestamp: z.string().regex(/^\d{1,20}$/),
+  nonce: z.string().min(1).max(256),
+});
+
 export const CreateCommentInputSchema = z.object({
   slug: ArticleSlugSchema,
   displayName: z.string().trim().min(2).max(20),
@@ -39,6 +57,7 @@ export const EngagementErrorCodeSchema = z.enum([
   'DATABASE_ERROR',
   'RATE_LIMITED',
   'EMAIL_UNAVAILABLE',
+  'WECHAT_UNAVAILABLE',
   'CODE_INVALID',
   'VERIFICATION_REQUIRED',
   'TURNSTILE_REQUIRED',
@@ -78,6 +97,7 @@ export const CommentStatusSchema = z.enum(['approved', 'pending']);
 export const CreateCommentCommandSchema = CreateCommentInputSchema.extend({
   visitorId: z.uuid(),
   status: CommentStatusSchema,
+  // email_hmac 兼容邮箱或微信身份摘要，不存身份原文。
   emailHmac: z.string().length(64).optional(),
 });
 

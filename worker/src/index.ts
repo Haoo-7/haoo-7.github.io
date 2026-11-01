@@ -4,6 +4,7 @@ import {
   RequestEmailCodeInputSchema,
   VerifyEmailCodeInputSchema,
   VisitorCommandSchema,
+  WechatChallengeInputSchema,
 } from './contracts/engagement';
 import { ReaderHandler, type EngagementReaderRepository } from './reader-handler';
 import { EngagementHandler, type RecordViewRepository } from './engagement-handler';
@@ -18,6 +19,9 @@ import {
 } from './verification-handler';
 import { AdminModerationHandler, type AdminRepository, type ModerationAction, type ModerationStatus } from './admin-handler';
 import { authenticateAdmin } from './admin-auth';
+import { isBrowserApi, withCors } from './cors';
+import { handleWechatRequest } from './wechat-handler';
+import { WechatVerificationHandler, type WechatVerificationRepository } from './wechat-verification-handler';
 
 const MUSIC_PLAYLIST_ID = '2794581085';
 const DEFAULT_METING_API_PRIMARY_URL = 'https://api.injahow.cn/meting/';
@@ -31,8 +35,12 @@ export interface ApiRepository extends
 
 export interface ApiContext {
   repository: ApiRepository;
-  visitorId: string;
   environment: 'development' | 'production';
+  allowedOrigins?: string;
+  wechatToken?: string;
+  wechatRepository?: WechatVerificationRepository;
+  wechatWelcomeText?: string;
+  wechatDefaultReply?: string;
   verifyTurnstile?: (token: string) => Promise<boolean>;
   musicFetcher?: MusicFetcher;
   musicPrimaryUrl?: string;
@@ -56,20 +64,8 @@ function jsonResponse(value: unknown, status = 200): Response {
   });
 }
 
-function withCookie(response: Response, name: string, value: string, maxAge: number, secure: boolean): Response {
-  const headers = new Headers(response.headers);
-  headers.append(
-    'Set-Cookie',
-    `${name}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`,
-  );
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
-}
-
-function readCookie(cookieHeader: string | null, name: string): string | undefined {
-  return cookieHeader
-    ?.split(';')
-    .map((part) => part.trim().split('='))
-    .find(([key]) => key === name)?.[1];
+function readBearerToken(request: Request): string | undefined {
+  return request.headers.get('Authorization')?.match(/^Bearer\s+(\S+)$/i)?.[1];
 }
 
 function verificationHandler(context: ApiContext): EmailVerificationHandler | null {
@@ -82,7 +78,70 @@ function verificationHandler(context: ApiContext): EmailVerificationHandler | nu
 }
 
 export async function handleApiRequest(request: Request, context: ApiContext): Promise<Response> {
+  let response: Response;
+  try {
+    response = request.method === 'OPTIONS' && isBrowserApi(new URL(request.url).pathname)
+      ? new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } })
+      : await routeApiRequest(request, context);
+  } catch (error) {
+    response = error instanceof URIError
+      ? jsonResponse({ success: false, error: { code: 'VALIDATION_ERROR', message: '文章标识无效。', recoverable: false } }, 400)
+      : jsonResponse({ success: false, error: { code: 'DATABASE_ERROR', message: '服务暂时不可用，请稍后再试。', recoverable: true } }, 500);
+  }
+  return withCors(request, response, context.allowedOrigins);
+}
+
+function wechatVerificationHandler(context: ApiContext): WechatVerificationHandler | null {
+  if (!context.wechatToken || !context.emailHmacSecret || !context.wechatRepository || !context.verificationRepository) return null;
+  return new WechatVerificationHandler(context.wechatRepository, context.verificationRepository, { secret: context.emailHmacSecret });
+}
+
+async function routeApiRequest(request: Request, context: ApiContext): Promise<Response> {
   const url = new URL(request.url);
+  const visitor = VisitorCommandSchema.shape.visitorId.safeParse(request.headers.get('X-Visitor-Id'));
+  if (!visitor.success && request.method === 'POST' && (
+    /^\/api\/posts\/[^/]+\/(view|like|comments)$/.test(url.pathname)
+    || url.pathname === '/api/comments/verification/wechat/start'
+  )) {
+    return jsonResponse({ success: false, error: { code: 'VALIDATION_ERROR', message: '缺少访客标识，请刷新页面。', recoverable: true } }, 400);
+  }
+  const visitorId = visitor.success ? visitor.data : crypto.randomUUID();
+
+  if (url.pathname === '/api/wechat' && (request.method === 'GET' || request.method === 'POST')) {
+    return handleWechatRequest(request, {
+      token: context.wechatToken, verification: wechatVerificationHandler(context),
+      welcomeText: context.wechatWelcomeText, defaultReply: context.wechatDefaultReply,
+    });
+  }
+
+  if (request.method === 'GET' && url.pathname === '/api/comments/verification/methods') {
+    return jsonResponse({ success: true, data: {
+      email: Boolean(context.sendVerificationEmail && context.emailHmacSecret && context.verificationRepository),
+      wechat: Boolean(wechatVerificationHandler(context)),
+    } });
+  }
+
+  if (request.method === 'POST' && url.pathname === '/api/comments/verification/wechat/start') {
+    const handler = wechatVerificationHandler(context);
+    if (!handler) return jsonResponse({ success: false, error: { code: 'WECHAT_UNAVAILABLE', message: '公众号验证尚未配置。', recoverable: false } }, 503);
+    const result = await handler.start(visitorId);
+    return jsonResponse(result, result.success ? 200 : result.error.code === 'RATE_LIMITED' ? 429 : 503);
+  }
+
+  if (request.method === 'POST' && url.pathname === '/api/comments/verification/wechat/status') {
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return jsonResponse({ success: false, error: { code: 'VALIDATION_ERROR', message: '验证请求格式无效。', recoverable: true } }, 400);
+    }
+    const input = WechatChallengeInputSchema.safeParse(body);
+    if (!input.success) return jsonResponse({ success: false, error: { code: 'VALIDATION_ERROR', message: '验证请求格式无效。', recoverable: true } }, 400);
+    const handler = wechatVerificationHandler(context);
+    if (!handler) return jsonResponse({ success: false, error: { code: 'WECHAT_UNAVAILABLE', message: '公众号验证尚未配置。', recoverable: false } }, 503);
+    const result = await handler.status(input.data.challengeId);
+    return jsonResponse(result, result.success ? 200 : 400);
+  }
 
   if (request.method === 'POST' && url.pathname === '/api/comments/verification/request') {
     let body: unknown;
@@ -105,7 +164,7 @@ export async function handleApiRequest(request: Request, context: ApiContext): P
 
   if (request.method === 'GET' && url.pathname === '/api/comments/verification/status') {
     const handler = verificationHandler(context);
-    const sessionToken = readCookie(request.headers.get('Cookie'), 'haoo_comment_session');
+    const sessionToken = readBearerToken(request);
     const session = handler && sessionToken ? await handler.getSession(sessionToken) : null;
     return jsonResponse(session
       ? { success: true, data: { verified: true, expiresAt: session.expiresAt } }
@@ -128,10 +187,7 @@ export async function handleApiRequest(request: Request, context: ApiContext): P
       return jsonResponse({ success: false, error: { code: 'EMAIL_UNAVAILABLE', message: '验证码服务尚未配置。', recoverable: false } }, 503);
     }
     const result = await handler.verifyCode(input.data.email, input.data.code);
-    const response = jsonResponse(result, result.success ? 200 : 400);
-    return result.success
-      ? withCookie(response, 'haoo_comment_session', result.data.sessionToken, 90 * 24 * 60 * 60, url.protocol === 'https:')
-      : response;
+    return jsonResponse(result, result.success ? 200 : 400);
   }
 
   if (request.method === 'GET' && url.pathname === '/api/music/playlist') {
@@ -207,7 +263,7 @@ export async function handleApiRequest(request: Request, context: ApiContext): P
     const cursorValue = Number(url.searchParams.get('cursor'));
     const input = VisitorCommandSchema.safeParse({
       slug: decodeURIComponent(match[1]),
-      visitorId: context.visitorId,
+      visitorId,
       commentCursor: Number.isInteger(cursorValue) && cursorValue > 0 ? cursorValue : undefined,
     });
     if (!input.success) {
@@ -228,7 +284,7 @@ export async function handleApiRequest(request: Request, context: ApiContext): P
   if (request.method === 'POST' && viewMatch) {
     const input = VisitorCommandSchema.safeParse({
       slug: decodeURIComponent(viewMatch[1]),
-      visitorId: context.visitorId,
+      visitorId,
     });
     if (!input.success) {
       return jsonResponse({
@@ -248,7 +304,7 @@ export async function handleApiRequest(request: Request, context: ApiContext): P
   if (request.method === 'POST' && likeMatch) {
     const input = VisitorCommandSchema.safeParse({
       slug: decodeURIComponent(likeMatch[1]),
-      visitorId: context.visitorId,
+      visitorId,
     });
     if (!input.success) {
       return jsonResponse({
@@ -333,14 +389,14 @@ export async function handleApiRequest(request: Request, context: ApiContext): P
     let emailHmac: string | undefined;
     if (context.verificationRepository) {
       const handler = verificationHandler(context);
-      const sessionToken = readCookie(request.headers.get('Cookie'), 'haoo_comment_session');
+      const sessionToken = readBearerToken(request);
       const session = handler && sessionToken ? await handler.getSession(sessionToken) : null;
       if (!session) {
         return jsonResponse({
           success: false,
           error: {
             code: 'VERIFICATION_REQUIRED',
-            message: '请先验证邮箱后再发表评论。',
+            message: '请先完成身份验证后再发表评论。',
             recoverable: true,
           },
         }, 401);
@@ -350,7 +406,7 @@ export async function handleApiRequest(request: Request, context: ApiContext): P
 
     const command = CreateCommentCommandSchema.parse({
       ...parsedBody.data,
-      visitorId: context.visitorId,
+      visitorId,
       status: context.environment === 'production' ? 'pending' : 'approved',
       emailHmac,
     });
@@ -377,8 +433,11 @@ export async function handleApiRequest(request: Request, context: ApiContext): P
 }
 
 interface WorkerEnv {
-  ASSETS: Fetcher;
   DB: D1Database;
+  ALLOWED_ORIGINS?: string;
+  WECHAT_TOKEN?: string;
+  WECHAT_WELCOME_TEXT?: string;
+  WECHAT_DEFAULT_REPLY?: string;
   TURNSTILE_SECRET_KEY?: string;
   EMAIL_HMAC_SECRET?: string;
   RESEND_API_KEY?: string;
@@ -389,27 +448,6 @@ interface WorkerEnv {
   CF_ACCESS_AUD?: string;
   METING_API_PRIMARY_URL?: string;
   METING_API_FALLBACK_URL?: string;
-}
-
-function readVisitorId(cookieHeader: string | null): { visitorId: string; isNew: boolean } {
-  const storedVisitor = cookieHeader
-    ?.split(';')
-    .map((part) => part.trim().split('='))
-    .find(([name]) => name === 'haoo_visitor')?.[1];
-  const parsedVisitor = VisitorCommandSchema.shape.visitorId.safeParse(storedVisitor);
-
-  return parsedVisitor.success
-    ? { visitorId: parsedVisitor.data, isNew: false }
-    : { visitorId: crypto.randomUUID(), isNew: true };
-}
-
-function withVisitorCookie(response: Response, visitorId: string, secure: boolean): Response {
-  const headers = new Headers(response.headers);
-  headers.append(
-    'Set-Cookie',
-    `haoo_visitor=${visitorId}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`,
-  );
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
 function createTurnstileVerifier(secret: string): (token: string) => Promise<boolean> {
@@ -468,15 +506,17 @@ function createAdminNotificationSender(apiKey: string, from: string, to: string)
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const url = new URL(request.url);
-    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
-
-    const visitor = readVisitorId(request.headers.get('Cookie'));
     const isLocal = url.hostname === '127.0.0.1' || url.hostname === 'localhost';
     const repository = new D1EngagementRepository(env.DB);
-    const response = await handleApiRequest(request, {
+    return handleApiRequest(request, {
       repository,
-      visitorId: visitor.visitorId,
       environment: isLocal ? 'development' : 'production',
+      allowedOrigins: env.ALLOWED_ORIGINS,
+      wechatToken: env.WECHAT_TOKEN,
+      // 本地邮箱调试密钥不用于启用公众号验证。
+      wechatRepository: env.EMAIL_HMAC_SECRET ? repository : undefined,
+      wechatWelcomeText: env.WECHAT_WELCOME_TEXT,
+      wechatDefaultReply: env.WECHAT_DEFAULT_REPLY,
       verifyTurnstile: env.TURNSTILE_SECRET_KEY
         ? createTurnstileVerifier(env.TURNSTILE_SECRET_KEY)
         : undefined,
@@ -495,8 +535,6 @@ export default {
         ? createAdminNotificationSender(env.RESEND_API_KEY, env.RESEND_FROM_EMAIL, env.ADMIN_NOTIFICATION_EMAIL)
         : undefined,
     });
-
-    return withVisitorCookie(response, visitor.visitorId, url.protocol === 'https:');
   },
   async scheduled(_controller: ScheduledController, env: WorkerEnv): Promise<void> {
     await new D1EngagementRepository(env.DB).cleanupExpiredVerification();

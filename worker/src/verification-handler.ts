@@ -1,4 +1,4 @@
-import { hmacSha256, normalizeEmail, sha256 } from './verification';
+import { constantTimeEqual, hmacSha256, normalizeEmail, randomVerificationCode, randomVerificationToken, sha256 } from './verification';
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000;
@@ -14,6 +14,7 @@ export interface EmailCodeRecord {
 }
 
 export interface EmailSessionRecord {
+  // email_hmac 兼容邮箱或微信身份摘要。
   emailHmac: string;
   expiresAt: number;
 }
@@ -49,16 +50,6 @@ export type EmailVerifyResult =
   | { success: true; data: { sessionToken: string; expiresAt: number } }
   | { success: false; error: { code: 'CODE_INVALID' | 'DATABASE_ERROR'; message: string; recoverable: boolean } };
 
-function defaultRandomCode(): string {
-  const values = new Uint32Array(1);
-  crypto.getRandomValues(values);
-  return String(values[0] % 1_000_000).padStart(6, '0');
-}
-
-function defaultRandomToken(): string {
-  return `${crypto.randomUUID()}-${crypto.randomUUID()}`;
-}
-
 export class EmailVerificationHandler {
   private readonly now: () => number;
   private readonly randomCode: () => string;
@@ -69,8 +60,8 @@ export class EmailVerificationHandler {
     private readonly options: EmailVerificationOptions,
   ) {
     this.now = options.now ?? Date.now;
-    this.randomCode = options.randomCode ?? defaultRandomCode;
-    this.randomToken = options.randomToken ?? defaultRandomToken;
+    this.randomCode = options.randomCode ?? randomVerificationCode;
+    this.randomToken = options.randomToken ?? randomVerificationToken;
   }
 
   async requestCode(rawEmail: string): Promise<EmailVerificationResult> {
@@ -158,15 +149,6 @@ export class EmailVerificationHandler {
       },
     };
   }
-}
-
-function constantTimeEqual(left: string, right: string): boolean {
-  if (left.length !== right.length) return false;
-  let difference = 0;
-  for (let index = 0; index < left.length; index += 1) {
-    difference |= left.charCodeAt(index) ^ right.charCodeAt(index);
-  }
-  return difference === 0;
 }
 
 export const verificationLimits = {
