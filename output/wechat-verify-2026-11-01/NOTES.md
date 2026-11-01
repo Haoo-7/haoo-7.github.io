@@ -28,3 +28,37 @@
 - 没有校验 `timestamp` 新鲜度（微信不强制）。
 - 前端还没改：`claude/ecstatic-borg-54cecd` 的 `notes.ts` 仍是 `credentials: 'include'`，要按 `worker/API.md` 改成请求头。
 - 真实 Cloudflare 部署、公众号联调、国内 5 秒内能否回复都没测。
+
+---
+
+# 前端：黑猫留言接新接口 + 公众号面板（2026-11-01 第二轮）
+
+brief 见 `codex-brief-frontend.md`。
+
+## 委派
+
+- Codex `gpt-6.1-sol` / `xhigh`（已核对），thread `01a19653-37fa-7dd3-8a40-44952aa4a9be`。
+- 用量：input 3,105,796（cached 2,723,829），output 55,383（reasoning 28,597）。
+- 交回：挂到 `Article.astro`（中英共用，只有 `PUBLIC_API_BASE` 非空才渲染）、请求头和 Bearer 会话、邮箱/公众号二选一、公众号拿码 + 轮询 + 按了发布再验证后自动发出、文案集中到 `src/i18n/notes.ts`，`copy-zh.ts` 加 49 个空占位。
+
+## 主会话改动
+
+- `copy-zh.ts` 新一节的注释从英文改成「位置：「英文原句」」，补了 `{count}`/`{email}` 和留空回退英文的说明；值仍全部为空，没写任何中文句子。
+- 其余英文注释改中文；`Notes.astro` 验证块缩进。
+- worker：开发环境没配 Resend 时 `methods.email` 也报可用（验证码走 devCode），补测试，共 101 个。
+- 面板视觉（自己改，没交外部模型）：二维码按邮票背面做法去色 + `multiply`；6 位码 30px 等宽加细灰线；「等回信」深一档，前面 6px 墨点 `steps(1)` 闪，减少动态时不闪；桌面上面板占右栏两行、昵称和留言叠左栏（`:has()`，`grid-template-rows: auto 1fr`），原来昵称下面空一大块。
+
+## 浏览器实测（astro dev :4330 + wrangler dev :8787）
+
+- 英文页默认 Email、中文页默认 WeChat；记住上次选择。
+- 公众号：填好留言按发布 → 状态变「收到后会自动发出」→ 用签名脚本模拟读者把码发给公众号 → worker 回「验证成功」→ 页面轮询拿到会话、留言自动发出，表单收起、新留言排第一。再打开表单只显示已验证，不再显示验证方式。
+- 邮箱：填邮箱按发布 → devCode 自动填入、按钮变 Verify and post → 发出。
+- 中文页未翻译的句子退回英文且标 `lang="en"`；二维码 alt 用中文。
+- 375 宽单栏，`scrollWidth === 375`。截图在 `shots/`。
+- `astro check` 0 错；不设 `PUBLIC_API_BASE` 构建时页面里没有评论区，设了时中英文章页都有。
+
+## 未处理
+
+- Turnstile、真实公众号、真实 Resend 都没联调（等域名接上 Cloudflare）。
+- 中文句子等站长在 `copy-zh.ts` 里写。
+- 审核界面还没有。
