@@ -116,7 +116,9 @@ async function routeApiRequest(request: Request, context: ApiContext): Promise<R
 
   if (request.method === 'GET' && url.pathname === '/api/comments/verification/methods') {
     return jsonResponse({ success: true, data: {
-      email: Boolean(context.sendVerificationEmail && context.emailHmacSecret && context.verificationRepository),
+      // 本地没配 Resend 时验证码直接放在响应里（devCode），所以开发环境也算可用
+      email: Boolean(context.emailHmacSecret && context.verificationRepository
+        && (context.sendVerificationEmail || context.environment === 'development')),
       wechat: Boolean(wechatVerificationHandler(context)),
     } });
   }

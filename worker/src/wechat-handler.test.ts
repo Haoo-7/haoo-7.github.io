@@ -201,7 +201,8 @@ describe('公众号网页验证', () => {
   it('实际入口不以本地邮箱调试密钥开启公众号验证', async () => {
     const env = { DB: undefined as unknown as D1Database, WECHAT_TOKEN };
     const methods = await worker.fetch(new Request('http://localhost/api/comments/verification/methods'), env);
-    expect(await methods.json()).toEqual({ success: true, data: { email: false, wechat: false } });
+    // 本地入口：邮箱靠 devCode 可用，公众号仍然不开
+    expect(await methods.json()).toEqual({ success: true, data: { email: true, wechat: false } });
     const start = await worker.fetch(new Request('http://localhost/api/comments/verification/wechat/start', {
       method: 'POST', headers: { 'X-Visitor-Id': VISITOR_ID },
     }), env);
@@ -230,9 +231,18 @@ describe('公众号网页验证', () => {
     const { context } = createFixture({
       sendVerificationEmail: email ? async () => undefined : undefined,
       wechatToken: wechat ? WECHAT_TOKEN : undefined, emailHmacSecret: secret ? SECRET : undefined,
+      environment: 'production',
     });
     const response = await handleApiRequest(apiRequest('/api/comments/verification/methods'), context);
     expect(await response.json()).toEqual({ success: true, data: { email: expectedEmail, wechat: expectedWechat } });
+  });
+
+  it('开发环境没配 Resend 时邮箱也算可用，验证码放在 devCode 里', async () => {
+    const { context } = createFixture({ sendVerificationEmail: undefined });
+    const methods = await handleApiRequest(apiRequest('/api/comments/verification/methods'), context);
+    expect(await methods.json()).toMatchObject({ data: { email: true } });
+    const request = await handleApiRequest(postJson('/api/comments/verification/request', { email: 'reader@example.com' }), context);
+    expect(await request.json()).toMatchObject({ success: true, data: { devCode: expect.stringMatching(/^\d{6}$/) } });
   });
 });
 

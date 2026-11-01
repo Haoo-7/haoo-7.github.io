@@ -199,3 +199,31 @@
   .form-wrap, .form-wrap.open, .slip { transition: none; }
 }
 @media print { .notes { display: none; } }
+
+/* 验证方式放在原来那张纸条里，不另做卡片 */
+.notes .verification { grid-column: 2; grid-row: 1; display: grid; align-content: start; gap: 14px; min-width: 0; }
+.notes .verification .f-code { grid-column: auto; grid-row: auto; }
+.notes .verify-methods { display: flex; flex-wrap: wrap; gap: 20px; }
+.notes .verify-methods button { min-height: 32px; border-bottom: 1px solid transparent; color: var(--ink-2); }
+.notes .verify-methods button[aria-pressed="true"] { border-bottom-color: var(--ink); color: var(--ink); }
+.notes .wechat-panel { display: grid; gap: 8px; font-family: var(--sans); font-size: 13px; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+/* 二维码和邮票背面那张一样：去色、压进纸里 */
+.notes .wechat-panel img { width: 132px; max-width: 100%; height: auto; margin: 2px 0 6px -6px; mix-blend-mode: multiply; filter: grayscale(1) contrast(1.05); }
+.notes .wechat-code-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 14px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); margin-bottom: 4px; }
+.notes .wechat-code { font-size: 30px; line-height: 1; letter-spacing: .12em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.notes .wechat-panel button, .notes .verify-retry { justify-self: start; min-height: 32px; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+/* 等回信的那一行比说明深一档，前面一个小墨点一下一下地闪，表示还在等 */
+.notes [data-wechat-status] { position: relative; margin-top: 4px; padding-left: 14px; color: var(--ink); }
+.notes [data-wechat-status]::before { content: ''; position: absolute; left: 0; top: .62em; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); opacity: .25; }
+.notes .wechat-panel.waiting [data-wechat-status]::before { animation: wait 1.6s steps(1) infinite; }
+@keyframes wait { 50% { opacity: .85; } }
+.notes .verify-info { font-family: var(--sans); font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.notes .send:disabled, .notes .wechat-panel button:disabled { opacity: .5; cursor: default; }
+/* 公众号面板比邮箱栏高：桌面上昵称和留言叠在左栏，面板占右栏两行，免得昵称下面空一大块 */
+@media (min-width: 768px) {
+  .notes .fields:has(.wechat-panel:not([hidden])) { grid-template-rows: auto 1fr; }
+  .notes .fields:has(.wechat-panel:not([hidden])) .verification { grid-row: 1 / 3; }
+  .notes .fields:has(.wechat-panel:not([hidden])) .f-body { grid-column: 1; grid-row: 2; }
+}
+@media (max-width: 767px) { .notes .verification { grid-column: 1; grid-row: auto; } }
+@media (prefers-reduced-motion: reduce) { .notes .wechat-panel.waiting [data-wechat-status]::before { animation: none; opacity: .6; } }

@@ -2,11 +2,16 @@
 // 文末：首页那只黑猫坐在文末线上，读完的人在它旁边按一个爪印；下面是留言。
 // 数据全在浏览器里向 worker 取，静态页只放骨架。爪印就是点赞数
 import '../styles/notes.css';
+import type { Lang } from '../i18n/lang';
+import { notesLabels as labels, notesText } from '../i18n/notes';
+import { ui } from '../i18n/ui';
 
 interface Props {
   slug: string;
+  lang: Lang;
 }
-const { slug } = Astro.props;
+const { slug, lang } = Astro.props;
+const text = notesText(lang);
 ---
 <section class="notes" data-notes data-slug={slug} aria-labelledby="notes-h" lang="en">
   <svg class="defs" width="0" height="0" aria-hidden="true">
@@ -54,20 +59,20 @@ const { slug } = Astro.props;
     <div class="trail" data-trail aria-hidden="true"></div>
     <button class="slot" type="button" aria-pressed="false" aria-describedby="end-ask" data-done>
       <svg viewBox="0 0 12 12"><use href="#paw" transform="rotate(90 6 6)" /></svg>
-      <span class="sr" data-done-l>Leave a paw print: I finished this</span>
+      <span class="sr" data-done-l lang={text('pawLeave').lang}>{text('pawLeave').text}</span>
     </button>
 
     <div class="ask" id="end-ask">
-      <p class="ask-t" data-ask>Finished reading?</p>
+      <p class="ask-t" data-ask lang={text('finishedReading').lang}>{text('finishedReading').text}</p>
       <p class="ask-n" data-done-n aria-live="polite"></p>
       <p class="ask-err" data-done-err role="status"></p>
     </div>
   </div>
 
   <div class="notes-head">
-    <h2 id="notes-h">Notes <span class="mono" data-count></span></h2>
+    <h2 id="notes-h">{labels.notes} <span class="mono" data-count></span></h2>
     <button class="write" type="button" aria-expanded="false" aria-controls="note-form" data-write>
-      <svg viewBox="0 0 12 12" aria-hidden="true"><use href="#paw" transform="rotate(90 6 6)" /></svg>Leave a note
+      <svg viewBox="0 0 12 12" aria-hidden="true"><use href="#paw" transform="rotate(90 6 6)" /></svg>{labels.leaveNote}
     </button>
   </div>
 
@@ -78,28 +83,47 @@ const { slug } = Astro.props;
       <svg class="slip-mark" viewBox="0 0 12 12" aria-hidden="true"><use href="#paw" transform="rotate(90 6 6)" /></svg>
       <div class="fields">
         <label class="f f-name">
-          <span class="mono">Name</span>
+          <span class="mono">{labels.name}</span>
           <input name="name" autocomplete="nickname" minlength="2" maxlength="20" required />
         </label>
-        <label class="f f-email" data-email-field>
-          <span class="mono">Email</span>
-          <input name="email" type="email" autocomplete="email" inputmode="email" maxlength="320" />
-          <small>Only to send a one-time code. Never shown.</small>
-        </label>
-        <label class="f f-code" data-code-field hidden>
-          <span class="mono">Code</span>
-          <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" />
-          <small><span data-code-to></span><span class="sep">·</span><button type="button" data-resend>Resend</button><span class="sep">·</span><button type="button" data-change>Change email</button></small>
-        </label>
+        <div class="verification">
+          <div class="verify-methods mono" data-methods role="group" aria-label={text('verificationMethods').text} lang={text('verificationMethods').lang} hidden>
+            <button type="button" data-method="email" aria-pressed="false" lang="en">{labels.email}</button>
+            <button type="button" data-method="wechat" aria-pressed="false" lang="en">{labels.wechat}</button>
+          </div>
+          <p class="verify-info" data-verification-info role="status" hidden></p>
+          <button class="verify-retry mono" type="button" data-methods-retry hidden>{labels.retry}</button>
+          <label class="f f-email" data-email-field hidden>
+            <span class="mono">{labels.email}</span>
+            <input name="email" type="email" autocomplete="email" inputmode="email" maxlength="320" />
+            <small lang={text('emailPrivacy').lang}>{text('emailPrivacy').text}</small>
+          </label>
+          <label class="f f-code" data-code-field hidden>
+            <span class="mono">{labels.code}</span>
+            <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" />
+            <small><span data-code-to></span><span class="sep">·</span><button type="button" data-resend>{labels.resend}</button><span class="sep">·</span><button type="button" data-change>{labels.changeEmail}</button></small>
+          </label>
+          <div class="wechat-panel" data-wechat hidden>
+            <img src="/images/stamps/wechat-qr.png" width="160" height="160" alt={ui[lang].alt.qr} lang={lang === 'zh' ? 'zh-CN' : 'en'} loading="lazy" />
+            <div class="wechat-code-row">
+              <output class="wechat-code mono" data-wechat-code aria-label={text('wechatCodeLabel').text} lang={text('wechatCodeLabel').lang}>------</output>
+              <button class="mono" type="button" data-wechat-copy disabled>{labels.copy}</button>
+            </div>
+            <p lang={text('wechatInstructions').lang}>{text('wechatInstructions').text}</p>
+            <p lang={text('wechatMobile').lang}>{text('wechatMobile').text}</p>
+            <p data-wechat-status aria-live="polite"></p>
+            <button class="mono" type="button" data-wechat-renew hidden>{labels.newCode}</button>
+          </div>
+        </div>
         <label class="f f-body">
-          <span class="mono">Note <i data-left></i></span>
+          <span class="mono">{labels.note} <i data-left></i></span>
           <textarea name="content" rows="4" minlength="2" maxlength="800" required lang="zh-CN"></textarea>
         </label>
       </div>
       <div class="ts" data-ts hidden></div>
       <div class="acts">
-        <button class="send" type="submit" data-post>Post note</button>
-        <button class="cancel" type="button" data-cancel>Cancel</button>
+        <button class="send" type="submit" data-post disabled>{labels.postNote}</button>
+        <button class="cancel" type="button" data-cancel>{labels.cancel}</button>
         <p class="form-msg" data-msg role="status"></p>
       </div>
       </div>
@@ -108,7 +132,7 @@ const { slug } = Astro.props;
 
   <p class="list-msg" data-list-msg></p>
   <ol class="note-list" data-list></ol>
-  <button class="more mono" type="button" data-more hidden>Earlier notes</button>
+  <button class="more mono" type="button" data-more hidden>{labels.earlierNotes}</button>
 </section>
 
 <script>

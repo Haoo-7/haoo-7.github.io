@@ -1,49 +1,86 @@
-import { $, reduce } from './core';
+import { $, lang, reduce } from './core';
+import { notesLabels as labels, notesText, type NotesCopyKey } from '../i18n/notes';
 
 // 文末的「读完了」和留言。接口在 worker/，读完了复用点赞接口
 type Note = { id: number; displayName: string; content: string; createdAt: string; pending?: boolean };
 type Fail = { success: false; error: { code: string; message: string; recoverable: boolean } };
 type Res<T> = { success: true; data: T } | Fail;
 type Engagement = { likes: number; liked: boolean; comments: Note[]; nextCursor?: string | null };
+type CommentSession = { token: string; expiresAt: number };
+type VerifiedSession = { sessionToken: string; expiresAt: number };
 
-const API = String(import.meta.env.PUBLIC_API_BASE ?? '').replace(/\/$/, '') + '/api';
+const API = String(import.meta.env.PUBLIC_API_BASE ?? '').trim().replace(/\/$/, '') + '/api';
 const SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY as string | undefined;
-
-const req = async <T>(path: string, body?: unknown): Promise<Res<T>> => {
-  try {
-    const r = await fetch(API + path, {
-      method: body === undefined ? 'GET' : 'POST',
-      credentials: 'include',
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    const j = await r.json();
-    if (typeof j?.success === 'boolean') return j;
-  } catch {}
-  return { success: false, error: { code: 'NETWORK', message: '', recoverable: true } };
-};
-
-const say: Record<string, string> = {
-  NETWORK: 'Couldn’t reach the server. Try again.',
-  RATE_LIMITED: 'Too many tries. Wait a minute, then try again.',
-  CODE_INVALID: 'That code doesn’t match. Check the email and try again.',
-  EMAIL_UNAVAILABLE: 'Email codes aren’t available right now. Try again later.',
-  TURNSTILE_REQUIRED: 'Finish the check above first.',
-  TURNSTILE_FAILED: 'The check didn’t pass. Try it again.',
-  VERIFICATION_REQUIRED: 'Your email check expired. Enter your email again.',
-};
-const why = (e: Fail['error']) => say[e.code] ?? 'Something went wrong. Try again.';
-
-const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' });
+const SESSION_KEY = 'haoo:comment-session';
 const store = {
   get: <T>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? '') as T; } catch { return d; } },
   set: (k: string, v: unknown) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
 
+const commentSession = (): CommentSession | null => {
+  const saved = store.get<Partial<CommentSession> | null>(SESSION_KEY, null);
+  if (saved && typeof saved.token === 'string' && saved.token.trim() && typeof saved.expiresAt === 'number' && Number.isFinite(saved.expiresAt) && saved.expiresAt > Date.now()) {
+    return { token: saved.token, expiresAt: saved.expiresAt };
+  }
+  store.set(SESSION_KEY, null);
+  return null;
+};
+
+let visitor = '';
+const visitorId = () => {
+  if (visitor) return visitor;
+  try { visitor = localStorage.getItem('haoo:visitor') ?? ''; } catch {}
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(visitor)) {
+    visitor = crypto.randomUUID();
+    try { localStorage.setItem('haoo:visitor', visitor); } catch {}
+  }
+  return visitor;
+};
+
+const req = async <T>(path: string, body?: unknown, method: 'GET' | 'POST' = body === undefined ? 'GET' : 'POST'): Promise<Res<T>> => {
+  try {
+    const headers: Record<string, string> = { 'X-Visitor-Id': visitorId() };
+    const session = commentSession();
+    if (session) headers.Authorization = `Bearer ${session.token}`;
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const r = await fetch(API + path, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const j = await r.json();
+    if (typeof j?.success === 'boolean') {
+      if (!j.success && j.error?.code === 'VERIFICATION_REQUIRED') store.set(SESSION_KEY, null);
+      return j;
+    }
+  } catch {}
+  return { success: false, error: { code: 'NETWORK', message: '', recoverable: true } };
+};
+
+const say: Record<string, NotesCopyKey> = {
+  NETWORK: 'network',
+  RATE_LIMITED: 'rateLimited',
+  CODE_INVALID: 'codeInvalid',
+  EMAIL_UNAVAILABLE: 'emailUnavailable',
+  WECHAT_UNAVAILABLE: 'wechatUnavailable',
+  TURNSTILE_REQUIRED: 'turnstileRequired',
+  TURNSTILE_FAILED: 'turnstileFailed',
+  VERIFICATION_REQUIRED: 'verificationRequired',
+};
+const why = (e: Fail['error']) => say[e.code] ?? 'unknownError';
+
+const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' });
+
 const root = $('[data-notes]');
 if (root) init(root);
 
 function init(root: HTMLElement) {
+  const text = notesText(lang);
+  const put = (node: HTMLElement, key: NotesCopyKey, values?: Record<string, string | number>) => {
+    const copy = text(key, values);
+    node.textContent = copy.text;
+    node.lang = copy.lang;
+  };
   const slug = root.dataset.slug!;
   const path = `/posts/${encodeURIComponent(slug)}`;
   const pk = `haoo:notes:${slug}`; // 本人发出、还在等审核的留言
@@ -127,17 +164,20 @@ function init(root: HTMLElement) {
 
   const paint = (dir = 0) => {
     done.setAttribute('aria-pressed', String(liked));
-    doneL.textContent = liked ? 'Your paw print is on the line. Press again to take it back.' : 'Leave a paw print: I finished this';
-    ask.textContent = liked ? 'Thanks for reading.' : 'Finished reading?';
+    put(doneL, liked ? 'pawRemove' : 'pawLeave');
+    put(ask, liked ? 'thanksReading' : 'finishedReading');
     cat.classList.toggle('thanks', liked);
     doneN.replaceChildren();
     if (!known) return;
-    if (likes === 0) { doneN.textContent = 'No paws yet. Tap the empty one.'; return; }
-    if (liked && likes === 1) { doneN.textContent = 'Yours is the first paw on the line.'; return; }
+    if (likes === 0) { put(doneN, 'noPaws'); return; }
+    if (liked && likes === 1) { put(doneN, 'firstPaw'); return; }
     const b = document.createElement('b');
     b.textContent = String(likes);
     if (dir && !reduce) b.className = dir > 0 ? 'up' : 'down';
-    doneN.append(b, likes === 1 ? ' paw on the line. Tap the empty one.' : liked ? ' paws on the line, yours included.' : ' paws on the line. Tap the empty one.');
+    const copy = text(likes === 1 ? 'onePaw' : liked ? 'pawsIncludingYours' : 'pawsOnLine');
+    const [before, after = ''] = copy.text.split('{count}');
+    doneN.lang = copy.lang;
+    doneN.append(before, b, after);
   };
 
   // 读到这里猫才醒：睁眼、抖耳朵，已有的爪印从它身边往右走出来。只演一次
@@ -190,12 +230,12 @@ function init(root: HTMLElement) {
     if (c.pending || fresh) {
       const s = document.createElement('span');
       s.className = 'mono';
-      s.textContent = c.pending ? 'Held for review · only you see it' : 'Just now';
+      s.textContent = c.pending ? labels.heldForReview : labels.justNow;
       meta.append(s);
     }
     const body = document.createElement('div');
     body.className = 'note-body';
-    body.lang = 'zh-CN';
+    body.lang = /[\u3400-\u9fff]/.test(c.content) ? 'zh-CN' : 'en';
     c.content.split(/\n\s*\n/).forEach((para) => {
       const p = document.createElement('p');
       p.textContent = para.trim();
@@ -218,21 +258,23 @@ function init(root: HTMLElement) {
     const n = list.querySelectorAll('.note:not(.pending)').length;
     const held = list.querySelectorAll('.note.pending').length;
     // 公开的条数，加上自己还在等审核的几条，两个数分开写，和列表对得上
-    count.textContent = [!cursor && n ? String(n) : '', held ? `${held} awaiting review` : ''].filter(Boolean).join(' · ');
+    count.textContent = [!cursor && n ? String(n) : '', held ? `${held} ${labels.awaitingReview}` : ''].filter(Boolean).join(' · ');
     listMsg.replaceChildren();
-    if (!list.children.length) listMsg.textContent = 'No notes yet.';
+    if (!list.children.length) put(listMsg, 'notesEmpty');
   };
 
   const failed = (retry: () => void) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = 'Retry';
+    b.textContent = labels.retry;
+    b.lang = 'en';
     b.addEventListener('click', retry);
-    listMsg.replaceChildren('Couldn’t load notes.', b);
+    put(listMsg, 'notesLoadFailed');
+    listMsg.append(b);
   };
 
   const load = async () => {
-    const slow = setTimeout(() => { if (!list.children.length) listMsg.textContent = 'Loading notes…'; }, 300);
+    const slow = setTimeout(() => { if (!list.children.length) put(listMsg, 'notesLoading'); }, 300);
     const r = await req<Engagement>(`${path}/engagement`);
     clearTimeout(slow);
     root.classList.add('ready');
@@ -264,8 +306,9 @@ function init(root: HTMLElement) {
     more.setAttribute('aria-busy', 'true');
     const r = await req<Engagement>(`${path}/engagement?cursor=${encodeURIComponent(cursor)}`);
     more.removeAttribute('aria-busy');
-    if (!r.success) { more.textContent = 'Couldn’t load. Try again'; return; }
-    more.textContent = 'Earlier notes';
+    if (!r.success) { put(more, 'earlierLoadFailed'); return; }
+    more.textContent = labels.earlierNotes;
+    more.lang = 'en';
     const added = r.data.comments.map((c) => item(c));
     list.append(...added);
     cursor = r.data.nextCursor ?? null;
@@ -276,20 +319,22 @@ function init(root: HTMLElement) {
   });
 
   // 失败时人已经往下滚走了：在屏幕底部说一声，给一个回去的按钮
-  const toast = (text: string) => {
+  const toast = (key: NotesCopyKey) => {
     document.querySelector('.paw-toast')?.remove();
     const t = document.createElement('div');
     t.className = 'paw-toast';
     t.setAttribute('role', 'status');
     const back = document.createElement('button');
     back.type = 'button';
-    back.textContent = 'Back to it';
+    back.textContent = labels.backToIt;
+    back.lang = 'en';
     back.addEventListener('click', () => {
       t.remove();
       end.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
       done.focus({ preventScroll: true });
     });
-    t.append(text, back);
+    put(t, key);
+    t.append(back);
     document.body.append(t);
     let left = 8000;
     let at = Date.now();
@@ -313,10 +358,10 @@ function init(root: HTMLElement) {
     const slow = setTimeout(() => {
       done.classList.add('saving');
       doneErr.classList.add('quiet');
-      doneErr.textContent = liked ? 'Taking it back…' : 'Saving your paw print…';
+      put(doneErr, liked ? 'pawTakingBack' : 'pawSaving');
     }, 300);
     await ready;
-    const r = await req<{ liked: boolean; likes: number }>(`${path}/like`, {});
+    const r = await req<{ liked: boolean; likes: number }>(`${path}/like`, undefined, 'POST');
     clearTimeout(slow);
     busy = false;
     done.removeAttribute('aria-busy');
@@ -332,8 +377,8 @@ function init(root: HTMLElement) {
       lay();
     } else {
       paint();
-      doneErr.textContent = 'Couldn’t save your paw print. Try again.';
-      if (!inView()) toast('Your paw print didn’t save.');
+      put(doneErr, 'pawSaveFailed');
+      if (!inView()) toast('pawNotSaved');
     }
   });
 
@@ -352,32 +397,61 @@ function init(root: HTMLElement) {
   const postB = $<HTMLButtonElement>('[data-post]', form)!;
   const msg = $('[data-msg]', form)!;
   const ts = $('[data-ts]', form)!;
-  let verified: boolean | null = null;
+  const methodsBox = $('[data-methods]', form)!;
+  const methodButtons = [...form.querySelectorAll<HTMLButtonElement>('[data-method]')];
+  const verificationInfo = $('[data-verification-info]', form)!;
+  const methodsRetry = $<HTMLButtonElement>('[data-methods-retry]', form)!;
+  const wechatPanel = $('[data-wechat]', form)!;
+  const wechatCode = $('[data-wechat-code]', form)!;
+  const wechatStatus = $('[data-wechat-status]', form)!;
+  const copyCode = $<HTMLButtonElement>('[data-wechat-copy]', form)!;
+  const renewCode = $<HTMLButtonElement>('[data-wechat-renew]', form)!;
+  type Method = 'email' | 'wechat';
+  type Methods = { email: boolean; wechat: boolean };
+  type Draft = { displayName: string; content: string };
+  type Challenge = { challengeId: string; code: string; expiresAt: number };
+  let verified = !!commentSession();
   let step: 'write' | 'code' = 'write';
   let email = '';
   let sending = false;
   let token = '';
   let widget: string | undefined;
+  let formOpen = false;
+  let methods: Methods | null = null;
+  let method: Method | null = null;
+  let methodsRequest: Promise<void> | undefined;
+  let methodsError: NotesCopyKey | null = null;
+  let sessionCheck: Promise<void> | undefined;
+  let pendingPost: Draft | null = null;
+  let challenge: Challenge | null = null;
+  let challengeState: 'idle' | 'starting' | 'waiting' | 'expired' | 'failed' = 'idle';
+  let challengeError: NotesCopyKey = 'network';
+  let startRequest: Promise<void> | undefined;
+  let pollRequest = false;
+  let pollTimer: number | undefined;
+  let challengeTimer: number | undefined;
+  let sessionTimer: number | undefined;
 
   nameIn.value = store.get<string>('haoo:name', '');
   bodyIn.value = store.get<string>(dk, '');
 
   const label = () => {
-    postB.textContent = step === 'code' ? 'Verify and post' : 'Post note';
+    postB.textContent = sending ? labels.posting : !verified && method === 'email' && step === 'code' ? labels.verifyAndPost : labels.postNote;
+    postB.disabled = sending || !!(methods && !methods.email && !methods.wechat) || (!verified && (!methods || !method));
   };
   // 字数提示，顺带让文本框跟着内容长高
   const counter = () => {
     const n = 800 - bodyIn.value.trim().length;
-    left.textContent = n < 100 ? `${n} left` : '';
+    left.textContent = n < 100 ? `${n} ${labels.left}` : '';
     bodyIn.style.height = '';
     if (bodyIn.scrollHeight > bodyIn.clientHeight) bodyIn.style.height = `${bodyIn.scrollHeight + 2}px`;
   };
 
-  const oops = (field: HTMLInputElement | HTMLTextAreaElement, text: string) => {
+  const oops = (field: HTMLInputElement | HTMLTextAreaElement, key: NotesCopyKey) => {
     const f = field.closest('.f')!;
     let e = f.querySelector('.err');
     if (!e) { e = document.createElement('em'); e.className = 'err'; f.append(e); }
-    e.textContent = text;
+    put(e as HTMLElement, key);
     field.setAttribute('aria-invalid', 'true');
     field.focus();
   };
@@ -385,6 +459,7 @@ function init(root: HTMLElement) {
     const el = e.target as HTMLElement;
     el.removeAttribute('aria-invalid');
     el.closest('.f')?.querySelector('.err')?.remove();
+    if ((el === bodyIn || el === nameIn) && pendingPost) { clearPending(); msg.replaceChildren(); renderWechat(); }
     if (el === bodyIn) { store.set(dk, bodyIn.value || null); counter(); }
     if (el === nameIn) store.set('haoo:name', nameIn.value.trim() || null);
   });
@@ -397,7 +472,7 @@ function init(root: HTMLElement) {
       widget = w.turnstile!.render(ts, {
         sitekey: SITE_KEY,
         appearance: 'interaction-only',
-        callback: (t: string) => { token = t; },
+        callback: (t: string) => { token = t; void postQueued(); },
         'expired-callback': () => { token = ''; },
       });
     };
@@ -410,19 +485,37 @@ function init(root: HTMLElement) {
   };
 
   // 等验证码时去邮箱一趟，回来页面可能已重载：记下表单开没开、码发到了哪个邮箱（10 分钟内有效）
-  type Session = { open?: boolean; to?: string; at?: number };
+  type Session = { open?: boolean; to?: string; at?: number; pending?: Draft };
   const sk = `haoo:compose:${slug}`;
   const session: Session = (() => { try { return JSON.parse(sessionStorage.getItem(sk) ?? '{}'); } catch { return {}; } })();
   const remember = (patch: Session) => {
     Object.assign(session, patch);
     try { sessionStorage.setItem(sk, JSON.stringify(session)); } catch {}
   };
+  const clearPending = () => { pendingPost = null; remember({ pending: undefined }); };
+  const challengeKey = 'haoo:wechat-challenge';
+  const saveChallenge = () => {
+    try {
+      if (challenge) sessionStorage.setItem(challengeKey, JSON.stringify(challenge));
+      else sessionStorage.removeItem(challengeKey);
+    } catch {}
+  };
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(challengeKey) ?? 'null') as Partial<Challenge> | null;
+    if (saved && typeof saved.challengeId === 'string' && saved.challengeId && typeof saved.code === 'string' && /^\d{6}$/.test(saved.code) && typeof saved.expiresAt === 'number' && Number.isFinite(saved.expiresAt) && saved.expiresAt > Date.now()) {
+      challenge = { challengeId: saved.challengeId, code: saved.code, expiresAt: saved.expiresAt };
+      challengeState = 'waiting';
+    } else sessionStorage.removeItem(challengeKey);
+  } catch {}
 
   const show = (open: boolean, focus = true) => {
+    formOpen = open;
     wrap.classList.toggle('open', open);
     write.setAttribute('aria-expanded', String(open));
     remember({ open });
     if (!open) {
+      stopPolling();
+      if (pendingPost) { clearPending(); msg.replaceChildren(); }
       wrap.classList.remove('settled');
       // 焦点不能留在收起的表单里
       if (wrap.contains(document.activeElement)) write.focus();
@@ -431,13 +524,8 @@ function init(root: HTMLElement) {
     if (reduce) wrap.classList.add('settled');
     counter();
     turnstile();
-    if (focus) (step === 'code' ? codeIn : nameIn.value.trim().length >= 2 ? bodyIn : nameIn).focus({ preventScroll: true });
-    if (verified === null) {
-      req<{ verified: boolean }>('/comments/verification/status').then((r) => {
-        verified = r.success && r.data.verified;
-        if (step === 'write') emailF.hidden = verified;
-      });
-    }
+    if (focus) (step === 'code' && !codeF.hidden ? codeIn : nameIn.value.trim().length >= 2 ? bodyIn : nameIn).focus({ preventScroll: true });
+    void prepareForm();
   };
   wrap.addEventListener('transitionend', (e) => {
     if (e.target === wrap && wrap.classList.contains('open')) wrap.classList.add('settled');
@@ -450,28 +538,24 @@ function init(root: HTMLElement) {
     step = 'code';
     email = to;
     emailIn.value = to;
-    emailF.hidden = true;
-    codeF.hidden = false;
-    codeTo.textContent = `Sent to ${to}`;
+    put(codeTo, 'codeSent', { email: to });
     if (dev) codeIn.value = dev;
     remember({ to, at });
-    label();
+    renderVerification();
     if (focus) codeIn.focus();
   };
   const toWrite = () => {
     step = 'write';
-    codeF.hidden = true;
     codeIn.value = '';
-    emailF.hidden = false;
     remember({ to: undefined, at: undefined });
-    label();
-    emailIn.focus();
+    renderVerification();
+    if (method === 'email' && !verified) emailIn.focus();
   };
   $('[data-change]', form)!.addEventListener('click', toWrite);
   $('[data-resend]', form)!.addEventListener('click', async () => {
     const r = await req<{ devCode?: string }>('/comments/verification/request', { email });
     if (!r.success) return oops(codeIn, why(r.error));
-    codeTo.textContent = `New code sent to ${email}`;
+    put(codeTo, 'codeResent', { email });
     if (r.data.devCode) codeIn.value = r.data.devCode;
     remember({ to: email, at: Date.now() });
   });
@@ -479,31 +563,266 @@ function init(root: HTMLElement) {
   const busyPost = (on: boolean) => {
     sending = on;
     on ? postB.setAttribute('aria-busy', 'true') : postB.removeAttribute('aria-busy');
-    if (on) postB.textContent = 'Posting…';
-    else label();
+    label();
+    methodButtons.forEach((button) => { button.disabled = on; });
   };
+
+  function renderVerification() {
+    const both = !!methods?.email && !!methods?.wechat;
+    const closed = !!methods && !methods.email && !methods.wechat;
+    methodsBox.hidden = verified || !both;
+    methodButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.method === method)));
+    emailF.hidden = verified || method !== 'email' || step !== 'write';
+    codeF.hidden = verified || method !== 'email' || step !== 'code';
+    wechatPanel.hidden = verified || method !== 'wechat';
+    verificationInfo.hidden = !closed && !verified && !!methods;
+    methodsRetry.hidden = verified || !methodsError;
+    if (closed) put(verificationInfo, 'commentsClosed');
+    else if (verified) put(verificationInfo, 'verificationReady');
+    else if (!methods) put(verificationInfo, methodsError ?? 'methodsLoading');
+    renderWechat();
+    label();
+  }
+
+  function loadMethods() {
+    if (methodsRequest) return methodsRequest;
+    methodsError = null;
+    methodsRequest = (async () => {
+      const r = await req<Methods>('/comments/verification/methods');
+      if (!r.success) methodsError = why(r.error);
+      else {
+        methods = { email: r.data.email === true, wechat: r.data.wechat === true };
+        let preferred: string = lang === 'zh' ? 'wechat' : 'email';
+        try {
+          const saved = localStorage.getItem('haoo:verify-method');
+          if (saved === 'email' || saved === 'wechat') preferred = saved;
+        } catch {}
+        method = (preferred === 'email' || preferred === 'wechat') && methods[preferred] ? preferred : methods.email ? 'email' : methods.wechat ? 'wechat' : null;
+      }
+      renderVerification();
+    })();
+    renderVerification();
+    return methodsRequest;
+  }
+
+  async function prepareForm() {
+    const saved = commentSession();
+    verified = !!saved;
+    renderVerification();
+    const available = loadMethods();
+    // 没存着会话就不用问状态接口
+    if (saved) {
+      sessionCheck ??= (async () => {
+        const r = await req<{ verified: boolean; expiresAt?: number }>('/comments/verification/status');
+        if (commentSession()?.token !== saved.token) return;
+        if (r.success) {
+          verified = r.data.verified && typeof r.data.expiresAt === 'number' && r.data.expiresAt > Date.now();
+          store.set(SESSION_KEY, verified ? { token: saved.token, expiresAt: r.data.expiresAt } : null);
+        } else put(msg, why(r.error));
+      })().finally(() => { sessionCheck = undefined; });
+      await sessionCheck;
+    }
+    await available;
+    verified = verified && !!commentSession();
+    renderVerification();
+    watchSession();
+    if (!formOpen) return;
+    if (verified) void postQueued();
+    else ensureChallenge();
+  }
+
+  methodsRetry.addEventListener('click', () => { methodsRequest = undefined; void prepareForm(); });
+  methodButtons.forEach((button) => button.addEventListener('click', () => {
+    const next = button.dataset.method;
+    if (sending || (next !== 'email' && next !== 'wechat') || !methods?.[next] || method === next) return;
+    stopPolling();
+    clearPending();
+    msg.replaceChildren();
+    method = next;
+    try { localStorage.setItem('haoo:verify-method', method); } catch {}
+    renderVerification();
+    ensureChallenge();
+  }));
+
+  function watchSession() {
+    clearTimeout(sessionTimer);
+    const saved = commentSession();
+    if (!saved || !verified) return;
+    // 会话有 90 天，超过 setTimeout 的上限，到点了再接着等
+    sessionTimer = window.setTimeout(() => {
+      if (commentSession()) return watchSession();
+      verified = false;
+      clearPending();
+      put(msg, 'verificationRequired');
+      renderVerification();
+      ensureChallenge();
+    }, Math.min(saved.expiresAt - Date.now() + 1, 2147483647));
+  }
+
+  function acceptSession(data: VerifiedSession) {
+    store.set(SESSION_KEY, { token: data.sessionToken, expiresAt: data.expiresAt });
+    verified = true;
+    step = 'write';
+    codeIn.value = '';
+    remember({ to: undefined, at: undefined });
+    stopPolling();
+    clearTimeout(challengeTimer);
+    challenge = null;
+    challengeState = 'idle';
+    saveChallenge();
+    renderVerification();
+    watchSession();
+    void postQueued();
+  }
+
+  function activeWechat() { return formOpen && !verified && method === 'wechat' && !!methods?.wechat; }
+  function canPoll() { return activeWechat() && document.visibilityState !== 'hidden' && challengeState === 'waiting'; }
+  function stopPolling() { clearTimeout(pollTimer); pollTimer = undefined; }
+
+  function renderWechat() {
+    wechatPanel.classList.toggle('waiting', challengeState === 'waiting');
+    wechatCode.textContent = challenge?.code ?? '------';
+    copyCode.disabled = !challenge || challengeState !== 'waiting';
+    renewCode.hidden = challengeState !== 'expired' && challengeState !== 'failed';
+    if (challengeState === 'expired') put(wechatStatus, 'wechatExpired');
+    else if (challengeState === 'failed') put(wechatStatus, challengeError);
+    else if (challengeState === 'waiting') put(wechatStatus, pendingPost ? 'wechatQueued' : 'wechatWaiting');
+    else put(wechatStatus, 'wechatStarting');
+  }
+
+  function expireChallenge() {
+    if (!challenge) return;
+    stopPolling();
+    clearTimeout(challengeTimer);
+    challengeState = 'expired';
+    renderWechat();
+  }
+
+  function watchChallenge() {
+    clearTimeout(challengeTimer);
+    if (challenge) challengeTimer = window.setTimeout(expireChallenge, Math.max(0, challenge.expiresAt - Date.now()));
+  }
+
+  function ensureChallenge() {
+    if (!activeWechat()) return;
+    if (challengeState === 'idle') void startChallenge();
+    else if (challengeState === 'waiting' && challenge) {
+      if (challenge.expiresAt <= Date.now()) return expireChallenge();
+      watchChallenge();
+      void pollChallenge();
+    }
+  }
+
+  function startChallenge() {
+    if (startRequest) return startRequest;
+    challengeState = 'starting';
+    renderWechat();
+    startRequest = (async () => {
+      const r = await req<Challenge>('/comments/verification/wechat/start', undefined, 'POST');
+      if (verified) return;
+      if (!r.success) {
+        challengeState = 'failed';
+        challengeError = why(r.error);
+        renderWechat();
+        return;
+      }
+      challenge = r.data;
+      challengeState = 'waiting';
+      saveChallenge();
+      watchChallenge();
+      renderWechat();
+      void pollChallenge();
+    })().finally(() => { startRequest = undefined; });
+    return startRequest;
+  }
+
+  async function pollChallenge() {
+    if (!canPoll() || pollRequest || !challenge) return;
+    stopPolling();
+    if (challenge.expiresAt <= Date.now()) return expireChallenge();
+    const id = challenge.challengeId;
+    pollRequest = true;
+    const r = await req<({ verified: false; expiresAt: number } | ({ verified: true } & VerifiedSession))>('/comments/verification/wechat/status', { challengeId: id });
+    pollRequest = false;
+    // 旧码的回应不能盖掉刚换的新码
+    if (challenge?.challengeId === id) {
+      if (r.success && r.data.verified) acceptSession(r.data);
+      else if (!r.success) {
+        if (r.error.code === 'CODE_INVALID') expireChallenge();
+        else { challengeState = 'failed'; challengeError = why(r.error); renderWechat(); }
+      } else if (r.data.expiresAt <= Date.now()) expireChallenge();
+      else if (r.data.expiresAt !== challenge.expiresAt) {
+        challenge.expiresAt = r.data.expiresAt;
+        saveChallenge();
+        watchChallenge();
+      }
+    }
+    if (canPoll()) pollTimer = window.setTimeout(() => { void pollChallenge(); }, 2500);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    stopPolling();
+    if (document.visibilityState !== 'hidden') {
+      if (verified && !commentSession()) { verified = false; renderVerification(); ensureChallenge(); }
+      else void pollChallenge();
+    }
+  });
+  renewCode.addEventListener('click', () => {
+    if (!activeWechat() || startRequest) return;
+    stopPolling();
+    clearTimeout(challengeTimer);
+    challenge = null;
+    saveChallenge();
+    void startChallenge();
+  });
+  copyCode.addEventListener('click', async () => {
+    if (!challenge || copyCode.disabled) return;
+    try { await navigator.clipboard.writeText(challenge.code); put(wechatStatus, 'wechatCopied'); }
+    catch { put(wechatStatus, 'wechatCopyFailed'); }
+  });
+
+  function draft(): Draft | null {
+    const displayName = nameIn.value.trim();
+    const content = bodyIn.value.trim();
+    if (displayName.length < 2 || displayName.length > 20) { oops(nameIn, 'nameLength'); return null; }
+    if (content.length < 2) { oops(bodyIn, 'contentShort'); return null; }
+    if (content.length > 800) { oops(bodyIn, 'contentLong'); return null; }
+    return { displayName, content };
+  }
+
+  async function postQueued() {
+    if (!pendingPost || !verified || sending || !formOpen || !methods || sessionCheck || (!methods.email && !methods.wechat)) return;
+    if (SITE_KEY && !token) { put(msg, 'turnstileRequired'); return; }
+    const queued = draft();
+    clearPending();
+    if (queued) await publish(queued);
+  }
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (sending) return;
+    if (sending || (methods && !methods.email && !methods.wechat)) return;
     msg.textContent = '';
-    const name = nameIn.value.trim();
-    const content = bodyIn.value.trim();
-    if (name.length < 2) return oops(nameIn, 'Use 2 to 20 characters.');
-    if (content.length < 2) return oops(bodyIn, 'Write at least 2 characters.');
-    if (content.length > 800) return oops(bodyIn, 'Keep it under 800 characters.');
-    busyPost(true);
+    const note = draft();
+    if (!note) return;
+    if (verified && !commentSession()) { verified = false; renderVerification(); }
+    if (!verified && (!methods || !method)) return;
+    if (!verified && method === 'wechat') {
+      pendingPost = note;
+      remember({ pending: note });
+      renderWechat();
+      ensureChallenge();
+      return;
+    }
 
     if (!verified && step === 'write') {
       const to = emailIn.value.trim();
-      busyPost(false);
-      if (!to || !emailIn.checkValidity()) return oops(emailIn, 'Enter an email so we can send a code.');
+      if (!to || !emailIn.checkValidity()) return oops(emailIn, 'emailRequired');
       busyPost(true);
       const r = await req<{ devCode?: string }>('/comments/verification/request', { email: to });
       busyPost(false);
       if (!r.success) {
-        if (r.error.code === 'VALIDATION_ERROR') return oops(emailIn, 'That email doesn’t look right.');
-        msg.textContent = why(r.error);
+        if (r.error.code === 'VALIDATION_ERROR') return oops(emailIn, 'emailInvalid');
+        put(msg, why(r.error));
         return;
       }
       toCode(to, r.data.devCode);
@@ -511,36 +830,51 @@ function init(root: HTMLElement) {
     }
     if (!verified) {
       const code = codeIn.value.trim();
-      if (!/^\d{6}$/.test(code)) { busyPost(false); return oops(codeIn, 'Enter the 6-digit code.'); }
-      const r = await req('/comments/verification/verify', { email, code });
+      if (!/^\d{6}$/.test(code)) return oops(codeIn, 'codeRequired');
+      busyPost(true);
+      const r = await req<VerifiedSession>('/comments/verification/verify', { email, code });
+      busyPost(false);
       if (!r.success) {
-        busyPost(false);
-        if (r.error.code === 'CODE_INVALID' || r.error.code === 'VALIDATION_ERROR') return oops(codeIn, 'That code doesn’t match. Check the latest email.');
-        msg.textContent = why(r.error);
+        if (r.error.code === 'CODE_INVALID' || r.error.code === 'VALIDATION_ERROR') return oops(codeIn, 'latestCodeInvalid');
+        put(msg, why(r.error));
         return;
       }
-      verified = true;
-      step = 'write';
-      codeF.hidden = true;
-      remember({ to: undefined, at: undefined });
+      acceptSession(r.data);
     }
+    await publish(note);
+  });
 
+  async function publish(draft: Draft) {
+    if (sending) return;
+    if (!commentSession()) {
+      verified = false;
+      put(msg, 'verificationRequired');
+      renderVerification();
+      ensureChallenge();
+      return;
+    }
+    clearPending();
+    msg.replaceChildren();
+    busyPost(true);
     const r = await req<{ comment: Note; pending: boolean }>(`${path}/comments`, {
-      displayName: name,
-      content,
+      ...draft,
       ...(token ? { turnstileToken: token } : {}),
     });
     if (widget !== undefined) { token = ''; (window as any).turnstile?.reset(widget); }
     busyPost(false);
     if (!r.success) {
-      if (r.error.code === 'VERIFICATION_REQUIRED') { verified = false; toWrite(); }
-      msg.textContent = why(r.error);
+      if (r.error.code === 'VERIFICATION_REQUIRED') {
+        verified = false;
+        step = 'write';
+        renderVerification();
+        ensureChallenge();
+      }
+      put(msg, why(r.error));
       return;
     }
     const note = { ...r.data.comment, pending: r.data.pending };
     if (note.pending) store.set(pk, [note, ...store.get<Note[]>(pk, [])]);
-    bodyIn.value = '';
-    store.set(dk, null);
+    if (bodyIn.value.trim() === draft.content) { bodyIn.value = ''; store.set(dk, null); }
     counter();
     show(false);
     const li = item(note, true);
@@ -550,7 +884,7 @@ function init(root: HTMLElement) {
     tally();
     li.focus({ preventScroll: true });
     li.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
-  });
+  }
 
   // 刷新回来：码没过期就回到填码这一步；表单刷新前开着才重新打开，而且不抢焦点、不把页面拉过来
   const saved = { ...session };
@@ -558,5 +892,12 @@ function init(root: HTMLElement) {
     if (Date.now() - (saved.at ?? 0) < 10 * 60e3) toCode(saved.to, undefined, saved.at, false);
     else { emailIn.value = saved.to; remember({ to: undefined, at: undefined }); }
   }
+  if (saved.pending && typeof saved.pending.displayName === 'string' && typeof saved.pending.content === 'string') {
+    pendingPost = saved.pending;
+    nameIn.value = saved.pending.displayName;
+    bodyIn.value = saved.pending.content;
+  }
+  renderVerification();
+  if (challenge) watchChallenge();
   if (saved.open) show(true, false);
 }
