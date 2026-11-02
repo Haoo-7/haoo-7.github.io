@@ -1,0 +1,77 @@
+[
+  {
+    "file": "stitch.png",
+    "width": 2000,
+    "height": 1422,
+    "columns": 3,
+    "items": [
+      {
+        "naturalWidth": 1280,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 450,
+        "labelHeight": 32,
+        "x": 24,
+        "y": 24,
+        "label": "醒着",
+        "labelY": 482
+      },
+      {
+        "naturalWidth": 1280,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 450,
+        "labelHeight": 32,
+        "x": 680,
+        "y": 24,
+        "label": "保存中",
+        "labelY": 482
+      },
+      {
+        "naturalWidth": 1280,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 450,
+        "labelHeight": 32,
+        "x": 1336,
+        "y": 24,
+        "label": "按下后",
+        "labelY": 482
+      },
+      {
+        "naturalWidth": 1280,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 450,
+        "labelHeight": 32,
+        "x": 24,
+        "y": 522,
+        "label": "纸条打开",
+        "labelY": 980
+      },
+      {
+        "naturalWidth": 390,
+        "naturalHeight": 844,
+        "width": 390,
+        "height": 844,
+        "labelHeight": 32,
+        "x": 805,
+        "y": 522,
+        "label": "手机",
+        "labelY": 1374
+      },
+      {
+        "naturalWidth": 390,
+        "naturalHeight": 844,
+        "width": 390,
+        "height": 844,
+        "labelHeight": 32,
+        "x": 1461,
+        "y": 522,
+        "label": "手机失败提示",
+        "labelY": 1374
+      }
+    ],
+    "issues": []
+  }
+]

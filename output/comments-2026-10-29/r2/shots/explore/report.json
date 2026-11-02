@@ -1,0 +1,80 @@
+[
+  {
+    "file": "1-card.png",
+    "target": "/Users/haoo/Documents/Haoo-blog/.claude/worktrees/ecstatic-borg-54cecd/output/comments-2026-10-29/r2/explore/1-card.html",
+    "name": "1 · 借书卡盖章",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "thumb": true,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": []
+  },
+  {
+    "file": "2-cat.png",
+    "target": "/Users/haoo/Documents/Haoo-blog/.claude/worktrees/ecstatic-borg-54cecd/output/comments-2026-10-29/r2/explore/2-cat.html",
+    "name": "2 · 黑猫守在文末",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "thumb": true,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": []
+  },
+  {
+    "file": "3-postcard.png",
+    "target": "/Users/haoo/Documents/Haoo-blog/.claude/worktrees/ecstatic-borg-54cecd/output/comments-2026-10-29/r2/explore/3-postcard.html",
+    "name": "3 · 明信片寄留言",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "thumb": true,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": []
+  },
+  {
+    "file": "sheet.png",
+    "width": 2000,
+    "height": 480,
+    "columns": 3,
+    "items": [
+      {
+        "naturalWidth": 720,
+        "naturalHeight": 450,
+        "width": 640,
+        "height": 400,
+        "labelHeight": 32,
+        "x": 24,
+        "y": 24,
+        "label": "1 · 借书卡盖章",
+        "labelY": 432
+      },
+      {
+        "naturalWidth": 720,
+        "naturalHeight": 450,
+        "width": 640,
+        "height": 400,
+        "labelHeight": 32,
+        "x": 680,
+        "y": 24,
+        "label": "2 · 黑猫守在文末",
+        "labelY": 432
+      },
+      {
+        "naturalWidth": 720,
+        "naturalHeight": 450,
+        "width": 640,
+        "height": 400,
+        "labelHeight": 32,
+        "x": 1336,
+        "y": 24,
+        "label": "3 · 明信片寄留言",
+        "labelY": 432
+      }
+    ],
+    "issues": []
+  }
+]

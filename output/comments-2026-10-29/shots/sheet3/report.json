@@ -1,0 +1,55 @@
+[
+  {
+    "file": "stitch.png",
+    "width": 1344,
+    "height": 1028,
+    "columns": 2,
+    "items": [
+      {
+        "naturalWidth": 1280,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 450,
+        "labelHeight": 32,
+        "x": 24,
+        "y": 24,
+        "label": "读完了",
+        "labelY": 482
+      },
+      {
+        "naturalWidth": 1280,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 450,
+        "labelHeight": 32,
+        "x": 680,
+        "y": 24,
+        "label": "验证码错",
+        "labelY": 482
+      },
+      {
+        "naturalWidth": 1280,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 450,
+        "labelHeight": 32,
+        "x": 24,
+        "y": 522,
+        "label": "待审核换行",
+        "labelY": 980
+      },
+      {
+        "naturalWidth": 1280,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 450,
+        "labelHeight": 32,
+        "x": 680,
+        "y": 522,
+        "label": "默认",
+        "labelY": 980
+      }
+    ],
+    "issues": []
+  }
+]

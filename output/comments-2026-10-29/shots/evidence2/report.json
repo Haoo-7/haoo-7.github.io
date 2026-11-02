@@ -1,0 +1,678 @@
+[
+  {
+    "file": "page.png",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "englishLabel",
+        "label": "中文界面里的英文大写标签",
+        "count": 9,
+        "examples": [
+          "a.skip.mono「SKIP TO CONTENT」",
+          "div.clock「GUANGZHOU 11:33 UTC+8」",
+          "a.back.mono「← ALL WRITING」"
+        ]
+      },
+      {
+        "rule": "tightLeading",
+        "label": "多行正文行高过紧",
+        "count": 1,
+        "examples": [
+          "h1.post-title「数码杂谈 | Kindle PaperWhite」（1.32）"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "page-@2x.png",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 2,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "englishLabel",
+        "label": "中文界面里的英文大写标签",
+        "count": 9,
+        "examples": [
+          "a.skip.mono「SKIP TO CONTENT」",
+          "div.clock「GUANGZHOU 11:33 UTC+8」",
+          "a.back.mono「← ALL WRITING」"
+        ]
+      },
+      {
+        "rule": "tightLeading",
+        "label": "多行正文行高过紧",
+        "count": 1,
+        "examples": [
+          "h1.post-title「数码杂谈 | Kindle PaperWhite」（1.32）"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "motion-probe-finish",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "group": "finish",
+    "motion": {
+      "load": {
+        "elements": 10,
+        "loops": 1,
+        "maxMove": 819,
+        "maxSize": 1440,
+        "maxOpacity": 1,
+        "top": [
+          {
+            "el": "div.loader",
+            "move": 0,
+            "size": 1440,
+            "opacity": 1,
+            "loop": false,
+            "sources": [
+              "js:style",
+              "css:loader-in"
+            ]
+          },
+          {
+            "el": "path",
+            "move": 750,
+            "size": 6.95,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "js:d"
+            ]
+          },
+          {
+            "el": "g",
+            "move": 819,
+            "size": 1,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "js:transform"
+            ]
+          },
+          {
+            "el": "g",
+            "move": 797,
+            "size": 1,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "js:transform"
+            ]
+          },
+          {
+            "el": "g",
+            "move": 749,
+            "size": 1,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "js:transform"
+            ]
+          },
+          {
+            "el": "g",
+            "move": 749,
+            "size": 1,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "js:transform"
+            ]
+          },
+          {
+            "el": "g",
+            "move": 743,
+            "size": 1,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "js:transform"
+            ]
+          },
+          {
+            "el": "div.loader-stage",
+            "move": 657,
+            "size": 1,
+            "opacity": 1,
+            "loop": false,
+            "sources": [
+              "waapi"
+            ]
+          }
+        ]
+      },
+      "steps": {
+        "elements": 6,
+        "loops": 0,
+        "maxMove": 1428,
+        "maxSize": 0.292,
+        "maxOpacity": 0.71,
+        "top": [
+          {
+            "el": "header#bar.bar.mono",
+            "move": 1400,
+            "size": 0.292,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "transition:background-color",
+              "transition:box-shadow"
+            ]
+          },
+          {
+            "el": "div.bar-in",
+            "move": 1400,
+            "size": 0.292,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "transition:height"
+            ]
+          },
+          {
+            "el": "i#progress.progress",
+            "move": 1428,
+            "size": 0,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "js:style"
+            ]
+          },
+          {
+            "el": "svg",
+            "move": 4,
+            "size": 0.288,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "transition:stroke-dashoffset"
+            ]
+          },
+          {
+            "el": "span.box",
+            "move": 4,
+            "size": 0.224,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "css:stamp"
+            ]
+          },
+          {
+            "el": "b.up",
+            "move": 6,
+            "size": 0,
+            "opacity": 0.71,
+            "loop": false,
+            "sources": [
+              "css:roll-up"
+            ]
+          }
+        ]
+      },
+      "hero": {
+        "elements": 5,
+        "loops": 0,
+        "maxMove": 1350,
+        "maxSize": 13.044,
+        "maxOpacity": 0,
+        "top": [
+          {
+            "el": "i#progress.progress",
+            "move": 26,
+            "size": 13.044,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "js:style"
+            ]
+          },
+          {
+            "el": "button.done.stamp",
+            "move": 1350,
+            "size": 0,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "transition:background-color"
+            ]
+          },
+          {
+            "el": "a",
+            "move": 1068,
+            "size": 0,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "transition:color"
+            ]
+          },
+          {
+            "el": "header#bar.bar.mono",
+            "move": 0,
+            "size": 0.378,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "transition:background-color",
+              "transition:box-shadow"
+            ]
+          },
+          {
+            "el": "div.bar-in",
+            "move": 0,
+            "size": 0.378,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "transition:height"
+            ]
+          }
+        ],
+        "layers": 5
+      },
+      "scroll": {
+        "elements": 6,
+        "loops": 0,
+        "maxMove": 29122,
+        "maxSize": 57.496,
+        "maxOpacity": 0,
+        "top": [
+          {
+            "el": "i#progress.progress",
+            "move": 29122,
+            "size": 57.496,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "js:style"
+            ]
+          },
+          {
+            "el": "a",
+            "move": 26872,
+            "size": 0,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "transition:color"
+            ]
+          },
+          {
+            "el": "a",
+            "move": 24397,
+            "size": 0,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "transition:color"
+            ]
+          },
+          {
+            "el": "a",
+            "move": 20797,
+            "size": 0,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "transition:color"
+            ]
+          },
+          {
+            "el": "a",
+            "move": 5272,
+            "size": 0,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "transition:color"
+            ]
+          },
+          {
+            "el": "a",
+            "move": 1447,
+            "size": 0,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "transition:color"
+            ]
+          }
+        ],
+        "scrollable": true
+      }
+    },
+    "issues": []
+  },
+  {
+    "file": "motion-probe-write",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "group": "write",
+    "motion": {
+      "load": {
+        "elements": 1,
+        "loops": 1,
+        "maxMove": 0,
+        "maxSize": 0,
+        "maxOpacity": 0.85,
+        "top": [
+          {
+            "el": "i.dot",
+            "move": 0,
+            "size": 0,
+            "opacity": 0.85,
+            "loop": true,
+            "sources": [
+              "css:blink"
+            ]
+          }
+        ]
+      },
+      "steps": {
+        "elements": 4,
+        "loops": 0,
+        "maxMove": 1428,
+        "maxSize": 31.323,
+        "maxOpacity": 0,
+        "top": [
+          {
+            "el": "div.form-wrap.open",
+            "move": 0,
+            "size": 31.323,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "transition:grid-template-rows"
+            ]
+          },
+          {
+            "el": "header#bar.bar.mono",
+            "move": 1400,
+            "size": 0.292,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "transition:background-color",
+              "transition:box-shadow"
+            ]
+          },
+          {
+            "el": "div.bar-in",
+            "move": 1400,
+            "size": 0.292,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "transition:height"
+            ]
+          },
+          {
+            "el": "i#progress.progress",
+            "move": 1428,
+            "size": 0,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "js:style"
+            ]
+          }
+        ]
+      },
+      "hero": {
+        "elements": 4,
+        "loops": 0,
+        "maxMove": 1068,
+        "maxSize": 13.044,
+        "maxOpacity": 0,
+        "top": [
+          {
+            "el": "i#progress.progress",
+            "move": 26,
+            "size": 13.044,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "js:style"
+            ]
+          },
+          {
+            "el": "a",
+            "move": 1068,
+            "size": 0,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "transition:color"
+            ]
+          },
+          {
+            "el": "header#bar.bar.mono",
+            "move": 0,
+            "size": 0.37,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "transition:background-color",
+              "transition:box-shadow"
+            ]
+          },
+          {
+            "el": "div.bar-in",
+            "move": 0,
+            "size": 0.37,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "transition:height"
+            ]
+          }
+        ],
+        "layers": 4
+      },
+      "scroll": {
+        "elements": 6,
+        "loops": 0,
+        "maxMove": 29497,
+        "maxSize": 57.496,
+        "maxOpacity": 0,
+        "top": [
+          {
+            "el": "i#progress.progress",
+            "move": 29497,
+            "size": 57.496,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "js:style"
+            ]
+          },
+          {
+            "el": "a",
+            "move": 27247,
+            "size": 0,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "transition:color"
+            ]
+          },
+          {
+            "el": "a",
+            "move": 24772,
+            "size": 0,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "transition:color"
+            ]
+          },
+          {
+            "el": "a",
+            "move": 21172,
+            "size": 0,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "transition:color"
+            ]
+          },
+          {
+            "el": "a",
+            "move": 5647,
+            "size": 0,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "transition:color"
+            ]
+          },
+          {
+            "el": "a",
+            "move": 1822,
+            "size": 0,
+            "opacity": 0,
+            "loop": false,
+            "sources": [
+              "transition:color"
+            ]
+          }
+        ],
+        "scrollable": true
+      }
+    },
+    "issues": [
+      "首次进入：只有持续循环的动画，没有一次性的出场"
+    ]
+  },
+  {
+    "file": "motion-entry-end.jpg",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "group": "entry",
+    "issues": [],
+    "frames": {
+      "start": {
+        "file": "motion-entry-start.jpg",
+        "source": "Page.screencastFrame",
+        "timeMs": 1917
+      },
+      "mid": {
+        "file": "motion-entry-mid.jpg",
+        "source": "Page.screencastFrame",
+        "timeMs": 2300
+      },
+      "end": {
+        "file": "motion-entry-end.jpg",
+        "source": "Page.captureScreenshot",
+        "timeMs": 6900
+      }
+    },
+    "sampling": {
+      "mode": "entry"
+    },
+    "durationMs": 6900,
+    "consistency": {
+      "status": "matched",
+      "reference": "motion-entry-end.jpg",
+      "different": false,
+      "changedPixels": 0,
+      "maxTilePixels": 0,
+      "pixelRatio": 0
+    }
+  },
+  {
+    "file": "motion-finish-end.jpg",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "group": "finish",
+    "issues": [],
+    "frames": {
+      "start": {
+        "file": "motion-finish-start.jpg",
+        "source": "Page.captureScreenshot",
+        "timeMs": 5381
+      },
+      "mid": {
+        "file": "motion-finish-mid.jpg",
+        "source": "Page.screencastFrame",
+        "timeMs": 6183
+      },
+      "end": {
+        "file": "motion-finish-end.jpg",
+        "source": "Page.captureScreenshot",
+        "timeMs": 8287
+      }
+    },
+    "sampling": {
+      "mode": "action",
+      "step": 4,
+      "action": "click",
+      "raw": "click .done"
+    },
+    "durationMs": 8287,
+    "consistency": {
+      "status": "matched",
+      "reference": "motion-finish-end.jpg",
+      "different": false,
+      "changedPixels": 0,
+      "maxTilePixels": 0,
+      "pixelRatio": 0
+    }
+  },
+  {
+    "file": "motion-write-end.jpg",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "group": "write",
+    "issues": [],
+    "frames": {
+      "start": {
+        "file": "motion-write-start.jpg",
+        "source": "Page.captureScreenshot",
+        "timeMs": 1796
+      },
+      "mid": {
+        "file": "motion-write-mid.jpg",
+        "source": "Page.screencastFrame",
+        "timeMs": 2002
+      },
+      "end": {
+        "file": "motion-write-end.jpg",
+        "source": "Page.captureScreenshot",
+        "timeMs": 3816
+      }
+    },
+    "sampling": {
+      "mode": "action",
+      "step": 4,
+      "action": "click",
+      "raw": "click .write"
+    },
+    "durationMs": 3816,
+    "consistency": {
+      "status": "matched",
+      "reference": "motion-write-end.jpg",
+      "different": false,
+      "changedPixels": 0,
+      "maxTilePixels": 0,
+      "pixelRatio": 0
+    }
+  }
+]

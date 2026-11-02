@@ -1,0 +1,229 @@
+/* 文末：首页那只黑猫坐在文末线上，读完的人在它旁边按一个爪印。只用墨和纸，不闪整块 */
+.notes [hidden] { display: none !important; }
+.notes .defs { position: absolute; }
+.notes .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* 舞台：底边就是文末那条墨线，猫坐在线上 */
+.fin { --n: 0; --cat: 140px; --x0: 160px; --step: 27px; --pw: 21px; position: relative; height: 196px; margin-top: 56px; border-bottom: 1px solid var(--ink); }
+.ecat { position: absolute; left: -6px; bottom: -1px; width: var(--cat); }
+.ecat svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ecat-ink { fill: var(--ink); stroke: var(--ink); }
+.ecat-toe { fill: none; stroke: #2A2A28; stroke-width: 1; stroke-linecap: round; }
+.ecat-whisk { fill: none; stroke: var(--dim); stroke-width: .8; stroke-linecap: round; }
+.ecat-nose { fill: #4A4A47; }
+.ecat-mouth { fill: none; stroke: #4A4A47; stroke-width: 1; stroke-linecap: round; }
+.ecat-white { fill: var(--paper); }
+.ecat-lids { fill: none; stroke: #8A8A86; stroke-width: 1.6; stroke-linecap: round; opacity: 0; }
+.ecat-eyes, .ecat-head, .ecat-ear, .ecat-breath { transform-box: fill-box; }
+.ecat-eyes { transform-origin: center; transition: transform .22s var(--ease); }
+.ecat-head { transform-origin: 50% 100%; transition: transform .5s var(--ease); }
+.ecat-ear { transform-origin: 90% 90%; }
+.ecat-breath { transform-origin: 50% 100%; }
+/* 眼睛看哪：平时看着线上的空位，你按过之后转过来看你 */
+.ecat-look { transition: transform .32s var(--ease); transform: translate(4.5px, 2px); }
+.ecat.thanks .ecat-look { transform: translate(0, .5px); }
+/* 打盹：眼睛合上、头低一点、慢慢呼吸 */
+.ecat.asleep .ecat-eyes { transform: scaleY(0); }
+.ecat.asleep .ecat-lids { opacity: 1; }
+.ecat.asleep .ecat-head { transform: translateY(2px) rotate(-3deg); }
+.ecat.asleep .ecat-breath { animation: breathe 3.2s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scaleY(1.018); } }
+/* 醒来：睁眼、左耳抖一下 */
+.ecat.waking .ecat-ear { animation: twitch .36s var(--ease) .32s; }
+@keyframes twitch { 30% { transform: rotate(-9deg); } 70% { transform: rotate(4deg); } }
+/* 慢眨眼：猫表示放心的那一下 */
+/* 等爪印压下去再眨：落墨那一下和眨眼接上 */
+.ecat.blink .ecat-eyes { animation: blink .66s var(--ease) .14s; }
+.ecat.blink .ecat-lids { animation: lids .66s var(--ease) .14s; }
+@keyframes blink { 0%, 100% { transform: none; } 35%, 55% { transform: scaleY(.08); } }
+@keyframes lids { 0%, 100% { opacity: 0; } 35%, 55% { opacity: 1; } }
+
+/* 爪印：从猫身边往右，一个读者一个，左右脚交替 */
+.trail { position: absolute; inset: 0; pointer-events: none; }
+/* 别人的爪印是干了的旧墨，淡一些；读者自己那一枚是新墨，最黑 */
+.print { position: absolute; bottom: var(--y, 9px); left: calc(var(--x0) + var(--i) * var(--step)); width: var(--pw); height: var(--pw); fill: var(--ink-2); transform: rotate(var(--r, 90deg)); opacity: var(--o, 1); }
+.fin:not(.seen) .print, .fin:not(.seen) .over { opacity: 0; }
+.over { position: absolute; bottom: 9px; left: calc(var(--x0) + (var(--n) - 1) * var(--step) - 2px); color: var(--ink-2); font-size: 12px; letter-spacing: .02em; }
+.fin.walk .over { animation: fade-in .3s var(--ease) backwards; animation-delay: var(--sd, 420ms); }
+.fin.walk .print { animation: step-in .26s cubic-bezier(.3, 1.4, .5, 1) backwards; animation-delay: calc(var(--d, 0ms) + 360ms); }
+@keyframes step-in { from { opacity: 0; transform: rotate(var(--r, 90deg)) scale(1.5); } }
+
+/* 读者自己的那一格：虚线圈里一个淡爪印，按下去就落墨 */
+.slot { position: absolute; bottom: -4px; left: calc(var(--x0) + var(--n) * var(--step) - 11px + var(--ov, 0px)); width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; transition: transform .12s var(--ease); }
+.slot::before { content: ""; position: absolute; inset: 4px; border: 1.5px dashed var(--ink-2); border-radius: 50%; transition: border-color var(--t-fast), background-color var(--t-fast), opacity var(--t-fast); }
+.slot svg { position: relative; width: var(--pw); height: var(--pw); fill: var(--ink); opacity: .2; transition: opacity var(--t-fast); }
+.slot:hover::before { border-color: var(--ink); background: var(--hover); }
+.slot:hover svg { opacity: .45; }
+/* 等服务器回话：墨还没干透 */
+.slot.wet svg { opacity: .55; }
+.slot.wet::before { opacity: .4; }
+.slot.saving::before { opacity: 1; border-color: var(--ink); animation: spin 2.4s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+.slot:active { transform: scale(.92); }
+.slot[aria-busy] { cursor: progress; }
+.slot[aria-pressed="true"]::before { opacity: 0; transition: opacity .3s var(--ease) .12s; }
+.slot[aria-pressed="true"] svg { opacity: 1; }
+/* 按进印泥：先压扁一点，再弹回原样；四周晕开一圈墨，再淡掉 */
+.slot::after { content: ""; position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: radial-gradient(closest-side, rgba(18, 18, 18, .22), rgba(18, 18, 18, .08) 60%, transparent); opacity: 0; pointer-events: none; }
+.slot.press::after { animation: bleed .7s var(--ease) .1s; }
+@keyframes bleed { 0% { opacity: 0; transform: scale(.4); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.35); } }
+.slot.press svg { animation: press .36s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes press { 0% { transform: none; opacity: .35; } 40% { transform: scale(1.12, .72); opacity: 1; } 75% { transform: scale(.96, 1.06); } }
+.slot.lift svg { animation: lift .28s var(--ease); }
+@keyframes lift { 0% { transform: translateY(-6px) scale(1.15); opacity: .7; } }
+.fin:not(.seen) .slot { opacity: 0; }
+.fin.walk .slot { animation: fade-in .3s var(--ease) backwards; animation-delay: var(--sd, 420ms); }
+@keyframes fade-in { from { opacity: 0; } }
+/* 爪印走完，空位的虚线圈轻轻亮两下，告诉你这里能按 */
+.fin.call .slot::before { animation: call 1.1s var(--ease) 2; }
+@keyframes call { 50% { border-color: var(--ink); transform: scale(1.12); } }
+
+/* 问句挨着猫的头，像猫在问你；视线从猫顺着爪印走到空位 */
+.ask { position: absolute; left: var(--x0); top: 52px; max-width: 420px; }
+.ask-t { font-family: var(--serif); font-weight: 500; font-size: 24px; line-height: 1.3; }
+.ask-n { margin-top: 6px; font-family: var(--sans); font-size: 15px; line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
+.ask-n:empty { display: none; }
+.ask-n b { display: inline-block; font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ask-n b.up { animation: roll-up .32s var(--ease); }
+.ask-n b.down { animation: roll-down .32s var(--ease); }
+@keyframes roll-up { from { transform: translateY(.45em); opacity: .35; } }
+@keyframes roll-down { from { transform: translateY(-.45em); opacity: .35; } }
+.ask-err.quiet { color: var(--ink-2); }
+.ask-err { margin-top: 10px; font-family: var(--sans); font-size: 14px; color: var(--ink); }
+.ask-err:empty { display: none; }
+
+/* 留言入口：猫旁边一张斜放的小纸条 */
+.notes-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 64px; }
+.notes-head h2 { font-family: var(--serif); font-weight: 500; font-size: 26px; line-height: 1.3; }
+.notes-head h2 .mono { margin-left: 10px; color: var(--ink-2); }
+.write { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px 0 14px; background: #F7F6F2; box-shadow: 0 1px 0 var(--rule), 0 6px 14px -10px rgba(18, 18, 18, .35); transform: rotate(-2deg); font-family: var(--sans); font-size: 15px; font-weight: 500; transition: transform .2s var(--ease), box-shadow .2s var(--ease), opacity .2s var(--ease) .2s, visibility 0s; }
+.write svg { width: 13px; height: 13px; fill: var(--ink); }
+.write:hover { transform: rotate(-1deg) translateY(-1px); box-shadow: 0 1px 0 var(--rule), 0 9px 16px -10px rgba(18, 18, 18, .4); }
+/* 纸条打开以后，它就是下面那张表单：入口让位，不再挂一个按钮 */
+.write[aria-expanded="true"] { opacity: 0; visibility: hidden; transform: rotate(0) translateY(6px); transition: opacity .14s, visibility 0s .14s, transform .2s var(--ease); }
+
+/* 表单从「Leave a note」下面拉开 */
+.form-wrap { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows var(--t-slow) var(--ease), visibility 0s var(--t-slow); }
+.form-wrap > form { min-height: 0; overflow: hidden; }
+.form-wrap { margin-inline: -10px; padding-inline: 10px; }
+.form-wrap.open { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows var(--t-slow) var(--ease); }
+.form-wrap.settled > form { overflow: visible; }
+/* 打开的纸条：同一种纸色、同一层轻投影，右上角还是那个爪印 */
+.note-form { position: relative; }
+.slip { position: relative; margin: 10px 0 18px; padding: 6px 28px 26px; background: #F7F6F2; box-shadow: 0 1px 0 var(--rule), 0 10px 22px -16px rgba(18, 18, 18, .4); transform-origin: 100% 0; transition: transform var(--t-slow) var(--ease), opacity var(--t-slow) var(--ease); }
+/* 打开以后放正：斜着的字会糊，只在打开的那一下从斜到正 */
+/* 收起时往纸条那个角缩回去一点，开合用同一条过渡 */
+.form-wrap:not(.open) .slip { transform: translateY(-8px) scale(.97); opacity: 0; }
+.slip > .slip-mark { position: absolute; top: 16px; right: 20px; width: 20px; height: 20px; fill: var(--ink); }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 28px; padding-top: 20px; }
+.f { display: grid; align-content: start; gap: 6px; }
+.f > .mono { display: flex; justify-content: space-between; color: var(--ink-2); }
+.f > .mono i { font-style: normal; text-transform: none; letter-spacing: 0; }
+.f-body, .f-code { grid-column: 1 / -1; }
+.f-code { grid-column: 2; grid-row: 1; }
+.f input, .f textarea { width: 100%; padding: 8px 0 9px; background: transparent; border: 0; border-bottom: 1px solid var(--ink-2); border-radius: 0; color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.5; transition: border-color var(--t-fast), box-shadow var(--t-fast); }
+.f textarea { min-height: 128px; resize: none; overflow: hidden; font-family: var(--serif); font-size: 17px; line-height: 1.8; }
+.f input:focus, .f textarea:focus { outline: none; border-bottom-color: var(--ink); box-shadow: 0 1px 0 var(--ink); }
+.f input:focus-visible, .f textarea:focus-visible { outline: none; }
+/* 出错：校对时的双下划线，聚焦时也看得出来 */
+.f [aria-invalid="true"], .f [aria-invalid="true"]:focus { border-bottom: 3px double var(--ink); box-shadow: none; padding-bottom: 7px; }
+.f small { font-family: var(--sans); font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.f small .sep { margin: 0 8px; }
+.f small button { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+.f .err { font-style: normal; font-family: var(--sans); font-size: 14px; color: var(--ink); }
+.f .err::before { content: "↳ "; }
+.ts { margin-top: 20px; }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 28px; }
+.send { min-width: 148px; min-height: 48px; padding: 0 22px; background: var(--ink); color: var(--paper); font-family: var(--sans); font-size: 15px; font-weight: 500; transition: transform .12s var(--ease), opacity var(--t-fast); }
+.send:active { transform: translateY(1px); }
+.send[aria-busy] { opacity: .72; cursor: progress; }
+.cancel { padding: 8px 0; font-family: var(--sans); font-size: 15px; color: var(--ink-2); }
+.cancel:hover { color: var(--ink); }
+.form-msg { flex-basis: 100%; font-family: var(--sans); font-size: 14px; line-height: 1.6; color: var(--ink); }
+.form-msg:empty { display: none; }
+
+/* 列表 */
+.list-msg { margin-top: 28px; font-family: var(--sans); font-size: 15px; color: var(--ink-2); }
+.list-msg:empty { display: none; }
+.list-msg button { margin-left: 12px; color: var(--blue); text-decoration: underline; text-underline-offset: 4px; }
+.note-list { list-style: none; margin-top: 8px; }
+/* 留言之间只靠留白分开，不画线；刚发出的那条在日期后写 Just now */
+/* 每条留言前面一个小爪印；待审核的那条爪印大一号，像猫按着它 */
+.note { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 12px; padding: 18px 0; }
+.note + .note { margin-top: 18px; }
+.note > .mark { grid-row: 1 / 3; width: 13px; height: 13px; margin-top: 5px; fill: var(--ink); opacity: .85; }
+.note.pending > .mark { width: 18px; height: 18px; margin: 2px 0 0 -2px; opacity: 1; }
+.note > .note-meta, .note > .note-body { grid-column: 2; }
+.note:focus { outline: none; }
+.note.in { animation: note-in var(--t-slow) var(--ease); }
+@keyframes note-in { from { opacity: 0; transform: translateY(-8px); } }
+.note-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; font-family: var(--sans); font-size: 15px; }
+.note-meta b { font-weight: 600; }
+.note-meta .mono { color: var(--ink-2); }
+.note-body { margin-top: 10px; font-family: var(--serif); font-size: 17px; line-height: 1.8; overflow-wrap: anywhere; line-break: strict; }
+.note-body p { white-space: pre-line; }
+.note-body p + p { margin-top: .8em; }
+.note.pending .note-body { color: var(--ink-2); }
+.more { margin-top: 24px; padding: 10px 0; color: var(--ink); text-decoration: underline; text-underline-offset: 5px; }
+.more[aria-busy] { color: var(--ink-2); }
+
+/* 爪印没存上、人又滚走了：屏幕底部一张小纸条 */
+.paw-toast { position: fixed; z-index: 40; left: 50%; bottom: 24px; display: flex; align-items: center; gap: 18px; padding: 12px 14px 12px 18px; background: #F7F6F2; box-shadow: 0 1px 0 var(--rule), 0 12px 26px -16px rgba(18, 18, 18, .45); transform: translateX(-50%); font-family: var(--sans); font-size: 15px; color: var(--ink); animation: toast-in .24s var(--ease); }
+.paw-toast button { min-height: 32px; padding: 0 12px; border: 1px solid var(--ink); font-weight: 500; }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
+.paw-toast button { white-space: nowrap; }
+@media (max-width: 767px) { .paw-toast { left: 16px; right: 16px; bottom: 16px; justify-content: space-between; transform: none; } @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } } }
+
+/* 正文结束线是文末唯一的墨线，后面的原刊地址退成细灰线 */
+.notes ~ .also { margin-top: 96px; border-top-color: var(--rule); }
+
+@media (max-width: 767px) {
+  /* 手机：猫小一号，问句仍挨着猫，字小一号 */
+  .fin { --cat: 100px; --x0: 106px; --step: 22px; --pw: 17px; height: 150px; }
+  .ask { top: 26px; max-width: none; right: 0; }
+  .ask-t { font-size: 20px; }
+  .ask-n { font-size: 14px; }
+  .notes-head { margin-top: 56px; }
+  .notes-head h2 { font-size: 23px; }
+  .fields { grid-template-columns: 1fr; gap: 22px; }
+  .slip { padding: 4px 18px 22px; }
+  .f-code { grid-column: 1; grid-row: auto; }
+  .notes ~ .also { margin-top: 72px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .send { transition: opacity var(--t-fast); }
+  .slot:active, .send:active { transform: none; }
+  .ask-n b.up, .ask-n b.down, .note.in, .paw-toast, .fin.call .slot::before, .slot.press::after, .slot.saving::before, .fin.walk .over, .slot.press svg, .slot.lift svg, .fin.walk .print, .fin.walk .slot { animation: none; }
+  .ecat.asleep .ecat-breath, .ecat.waking .ecat-ear, .ecat.blink .ecat-eyes, .ecat.blink .ecat-lids { animation: none; }
+  .ecat-eyes, .ecat-head, .ecat-look, .write { transition: none; }
+  .form-wrap, .form-wrap.open, .slip { transition: none; }
+}
+@media print { .notes { display: none; } }
+
+/* 验证方式放在原来那张纸条里，不另做卡片 */
+.notes .verification { grid-column: 2; grid-row: 1; display: grid; align-content: start; gap: 14px; min-width: 0; }
+.notes .verification .f-code { grid-column: auto; grid-row: auto; }
+.notes .verify-methods { display: flex; flex-wrap: wrap; gap: 20px; }
+.notes .verify-methods button { min-height: 32px; border-bottom: 1px solid transparent; color: var(--ink-2); }
+.notes .verify-methods button[aria-pressed="true"] { border-bottom-color: var(--ink); color: var(--ink); }
+.notes .wechat-panel { display: grid; gap: 8px; font-family: var(--sans); font-size: 13px; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+/* 二维码和邮票背面那张一样：去色、压进纸里 */
+.notes .wechat-panel img { width: 132px; max-width: 100%; height: auto; margin: 2px 0 6px -6px; mix-blend-mode: multiply; filter: grayscale(1) contrast(1.05); }
+.notes .wechat-code-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 14px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); margin-bottom: 4px; }
+.notes .wechat-code { font-size: 30px; line-height: 1; letter-spacing: .12em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.notes .wechat-panel button, .notes .verify-retry { justify-self: start; min-height: 32px; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+/* 等回信的那一行比说明深一档，前面一个小墨点一下一下地闪，表示还在等 */
+.notes [data-wechat-status] { position: relative; margin-top: 4px; padding-left: 14px; color: var(--ink); }
+.notes [data-wechat-status]::before { content: ''; position: absolute; left: 0; top: .62em; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); opacity: .25; }
+.notes .wechat-panel.waiting [data-wechat-status]::before { animation: wait 1.6s steps(1) infinite; }
+@keyframes wait { 50% { opacity: .85; } }
+.notes .verify-info { font-family: var(--sans); font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.notes .send:disabled, .notes .wechat-panel button:disabled { opacity: .5; cursor: default; }
+/* 公众号面板比邮箱栏高：桌面上昵称和留言叠在左栏，面板占右栏两行，免得昵称下面空一大块 */
+@media (min-width: 768px) {
+  .notes .fields:has(.wechat-panel:not([hidden])) { grid-template-rows: auto 1fr; }
+  .notes .fields:has(.wechat-panel:not([hidden])) .verification { grid-row: 1 / 3; }
+  .notes .fields:has(.wechat-panel:not([hidden])) .f-body { grid-column: 1; grid-row: 2; }
+}
+@media (max-width: 767px) { .notes .verification { grid-column: 1; grid-row: auto; } }
+@media (prefers-reduced-motion: reduce) { .notes .wechat-panel.waiting [data-wechat-status]::before { animation: none; opacity: .6; } }

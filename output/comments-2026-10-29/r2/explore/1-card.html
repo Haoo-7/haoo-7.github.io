@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>1 · 借书卡盖章</title>
+<link rel="stylesheet" href="assets/page.css">
+<style>
+  /* 文末是一本书的封底内页：纸袋里插着借书卡，读完的人在卡上盖一个日期 */
+  .end { display: grid; grid-template-columns: 330px 1fr; gap: 48px; margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--ink); }
+  .pocket { position: relative; width: 330px; height: 470px; background: url("assets/card-raw.png") -378.0px -84.0px / 1075.2px 716.8px no-repeat; filter: grayscale(1) contrast(1.04) brightness(1.03);
+    -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(transparent, #000 8%, #000 90%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(transparent, #000 8%, #000 90%, transparent); mask-composite: intersect; }
+  .st { position: absolute; font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: .06em; color: #1c1c1c; white-space: nowrap; }
+  /* 下一格：读者自己的，虚线框等着盖 */
+  .mine { position: absolute; left: 170px; top: 155px; width: 82px; height: 21px; border: 1px dashed var(--ink-2); display: grid; place-items: center; font-family: var(--mono); font-size: 10px; letter-spacing: .08em; color: var(--ink-2); }
+  .card-h { position: absolute; left: 45px; top: 38px; font-family: var(--mono); font-size: 9.5px; letter-spacing: .1em; color: #4a4a47; }
+  .card-h:nth-of-type(2) { left: 171px; }
+
+  .side-t { padding-top: 40px; }
+  .side-t .mono { color: var(--ink-2); }
+  .side-t h3 { margin-top: 14px; font-family: var(--serif); font-weight: 500; font-size: 30px; line-height: 1.3; letter-spacing: -.005em; }
+  .side-t p.n { margin-top: 12px; font-size: 16px; color: var(--ink-2); line-height: 1.5; }
+  .side-t p.n b { color: var(--ink); font-weight: 500; }
+  /* 印章：木柄橡皮章的俯视，按下就盖进那一格 */
+  .stamp-btn { margin-top: 30px; display: inline-flex; align-items: center; gap: 14px; height: 52px; padding: 0 22px 0 12px; border: 1px solid var(--ink); font-size: 15px; font-weight: 500; }
+  .stamp-btn i { display: grid; place-items: center; width: 30px; height: 30px; background: var(--ink); color: var(--paper); font-family: var(--mono); font-style: normal; font-size: 10px; letter-spacing: .04em; box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 4px #5a5a57; }
+  .stamp-btn small { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; color: var(--ink-2); }
+
+  /* 留言：卡片目录里的一张张索引卡，底下有穿杆的圆孔 */
+  .notes-t { margin-top: 46px; display: flex; justify-content: space-between; align-items: baseline; }
+  .notes-t h4 { font-family: var(--serif); font-weight: 500; font-size: 22px; }
+  .notes-t h4 .mono { margin-left: 8px; color: var(--ink-2); }
+  .notes-t > span { font-size: 15px; font-weight: 500; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+  .idx { position: relative; margin-top: 16px; padding: 14px 18px 22px; background: #F8F7F3; box-shadow: 0 1px 0 var(--rule), 0 10px 18px -16px rgba(18,18,18,.5);
+    background-image: linear-gradient(transparent 44px, #C9C8C3 44px, #C9C8C3 45px, transparent 45px); }
+  .idx + .idx { margin-top: 10px; transform: rotate(-.5deg); }
+  .idx .meta { display: flex; gap: 14px; align-items: baseline; font-size: 14px; height: 22px; }
+  .idx .meta b { font-weight: 600; }
+  .idx .meta .mono { font-size: 12px; color: var(--ink-2); }
+  .idx .body { margin-top: 14px; font-family: var(--serif); font-size: 16px; line-height: 1.75; }
+  .idx::after { content: ""; position: absolute; left: 50%; bottom: 7px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--paper); box-shadow: inset 0 1px 1px rgba(18,18,18,.25); }
+</style>
+</head>
+<body>
+<header class="bar"><span class="brand">Haoo</span><nav class="nav mono"><span>Work</span><span aria-current="page">Writing</span><span>About</span></nav><span class="clock mono">Guangzhou <b>14:20</b> UTC+8</span></header>
+<main class="post">
+  <aside class="side"><div class="toc"><span class="mono">Contents</span><ol>
+    <li><span class="mono">01</span><span>Kindle如今在中国市场的情况</span></li>
+    <li><span class="mono">02</span><span>为什么我推荐高中生用KPW3</span></li>
+    <li><span class="mono">03</span><span>我是怎么使用KPW3的？</span></li>
+    <li><span class="mono">04</span><span>KPW3的缺陷和不足</span></li>
+    <li class="on"><span class="mono">05</span><span>后记</span></li>
+  </ol></div></aside>
+  <div class="col">
+    <div class="prose" lang="zh-CN">
+      <p>当时由于感觉原文还不够成熟，没有发布到更多的平台。现在对原文稍加修改后发布，其中的很多用语可能比较业余，如有不足，还请多多包涵并指正。</p>
+    </div>
+
+    <div class="end">
+      <div class="pocket" role="img" aria-label="Date due slip with 13 stamped dates">
+        <span class="card-h">FINISHED</span><span class="card-h">FINISHED</span>
+        <span class="st" style="left:48px;top:58px;transform:rotate(-2.3deg);opacity:0.79">SEP 02</span>
+        <span class="st" style="left:54px;top:81px;transform:rotate(-5.9deg);opacity:0.86">SEP 09</span>
+        <span class="st" style="left:48px;top:107px;transform:rotate(4.0deg);opacity:0.74">SEP 14</span>
+        <span class="st" style="left:57px;top:133px;transform:rotate(0.4deg);opacity:0.63">SEP 21</span>
+        <span class="st" style="left:54px;top:159px;transform:rotate(-0.8deg);opacity:0.83">SEP 30</span>
+        <span class="st" style="left:54px;top:181px;transform:rotate(1.6deg);opacity:0.78">OCT 03</span>
+        <span class="st" style="left:49px;top:206px;transform:rotate(2.7deg);opacity:0.74">OCT 08</span>
+        <span class="st" style="left:55px;top:234px;transform:rotate(1.1deg);opacity:0.89">OCT 12</span>
+        <span class="st" style="left:50px;top:259px;transform:rotate(-1.6deg);opacity:0.90">OCT 15</span>
+        <span class="st" style="left:183px;top:56px;transform:rotate(-4.6deg);opacity:0.65">OCT 19</span>
+        <span class="st" style="left:184px;top:82px;transform:rotate(0.3deg);opacity:0.68">OCT 21</span>
+        <span class="st" style="left:178px;top:107px;transform:rotate(-2.5deg);opacity:0.78">OCT 24</span>
+        <span class="st" style="left:179px;top:134px;transform:rotate(0.8deg);opacity:0.90">OCT 27</span>
+        <span class="mine">YOURS</span>
+      </div>
+      <div class="side-t">
+        <span class="mono">Date due slip · Review 01</span>
+        <h3>Done with this one?<br>Stamp the card.</h3>
+        <p class="n"><b>13</b> readers have stamped it since September.</p>
+        <button class="stamp-btn" type="button"><i>OCT<br>29</i>Stamp today<small>· OCT 29</small></button>
+
+        <div class="notes-t"><h4>Notes on the back <span class="mono">3</span></h4><span>Write one</span></div>
+        <div class="idx">
+          <p class="meta"><b>林川</b><span class="mono">2026-10-27</span></p>
+          <p class="body" lang="zh-CN">我也是高中用 KPW3 背单词，最大的问题是 PDF 课件太小。</p>
+        </div>
+        <div class="idx">
+          <p class="meta"><b>mingyu</b><span class="mono">2026-10-21</span></p>
+          <p class="body" lang="zh-CN">270 块收的成色不错，羡慕。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

@@ -7,6 +7,11 @@ import type {
 } from './verification-handler';
 import { renderSafeMarkdown } from './verification';
 import type { AdminRepository, ModerationComment, ModerationStatus } from './admin-handler';
+import {
+  wechatVerificationLimits,
+  type WechatChallengeRecord,
+  type WechatVerificationRepository,
+} from './wechat-verification-handler';
 
 interface CommentRow {
   id: number;
@@ -25,8 +30,18 @@ interface EmailCodeRow {
 }
 
 interface EmailSessionRow {
+  // email_hmac 在会话表和评论表中兼容邮箱或微信身份摘要。
   email_hmac: string;
   expires_at: number;
+}
+
+interface WechatChallengeRow {
+  challenge_digest: string;
+  code: string;
+  visitor_id: string;
+  identity_hmac: string | null;
+  expires_at: number;
+  created_at: number;
 }
 
 interface AdminCommentRow {
@@ -39,7 +54,7 @@ interface AdminCommentRow {
   created_at: string;
 }
 
-export class D1EngagementRepository implements ApiRepository, EmailVerificationRepository, AdminRepository {
+export class D1EngagementRepository implements ApiRepository, EmailVerificationRepository, AdminRepository, WechatVerificationRepository {
   constructor(private readonly database: D1Database) {}
 
   async getEngagement(input: VisitorCommand): Promise<EngagementData> {
@@ -239,9 +254,80 @@ export class D1EngagementRepository implements ApiRepository, EmailVerificationR
     await this.database.batch([
       this.database.prepare('DELETE FROM email_verification_codes WHERE expires_at <= ?').bind(now),
       this.database.prepare('DELETE FROM comment_verification_sessions WHERE expires_at <= ?').bind(now),
+      this.database.prepare('DELETE FROM wechat_verification_challenges WHERE expires_at <= ?').bind(now),
       this.database.prepare(`DELETE FROM comment_rate_limits WHERE window_start < ?`)
         .bind(new Date(now - 24 * 60 * 60 * 1000).toISOString()),
     ]);
+  }
+
+  async consumeWechatAllowance(visitorId: string, now: number): Promise<boolean> {
+    // 独立前缀复用限流表，消费挑战后仍保留滚动窗口计数。
+    const key = `wechat:${visitorId}`;
+    const result = await this.database.prepare(`
+      INSERT INTO comment_rate_limits (visitor_id, window_start, request_count)
+      SELECT ?, ?, 1
+      WHERE (
+        SELECT COALESCE(SUM(request_count), 0) FROM comment_rate_limits
+        WHERE visitor_id = ? AND window_start > ?
+      ) < ?
+      ON CONFLICT(visitor_id, window_start) DO UPDATE SET
+        request_count = request_count + 1
+    `).bind(
+      key, new Date(now).toISOString(), key,
+      new Date(now - wechatVerificationLimits.challengeTtlMs).toISOString(),
+      wechatVerificationLimits.maxStarts,
+    ).run();
+    return (result.meta.changes ?? 0) > 0;
+  }
+
+  async saveWechatChallenge(input: WechatChallengeRecord, now: number): Promise<boolean> {
+    // 查重与插入同一条 SQL，避免并发签发相同的有效码。
+    const result = await this.database.prepare(`
+      INSERT INTO wechat_verification_challenges (
+        challenge_digest, code, visitor_id, identity_hmac, expires_at, created_at
+      ) SELECT ?, ?, ?, NULL, ?, ?
+      WHERE NOT EXISTS (
+        SELECT 1 FROM wechat_verification_challenges WHERE code = ? AND expires_at > ?
+      )
+    `).bind(
+      input.challengeDigest, input.code, input.visitorId,
+      input.expiresAt, input.createdAt, input.code, now,
+    ).run();
+    return (result.meta.changes ?? 0) > 0;
+  }
+
+  async getWechatChallenge(challengeDigest: string): Promise<WechatChallengeRecord | null> {
+    const row = await this.database.prepare(`
+      SELECT challenge_digest, code, visitor_id, identity_hmac, expires_at, created_at
+      FROM wechat_verification_challenges WHERE challenge_digest = ?
+    `).bind(challengeDigest).first<WechatChallengeRow>();
+    return row ? this.toWechatChallenge(row) : null;
+  }
+
+  async consumeWechatChallenge(challengeDigest: string, now: number): Promise<WechatChallengeRecord | null> {
+    const row = await this.database.prepare(`
+      DELETE FROM wechat_verification_challenges
+      WHERE challenge_digest = ? AND expires_at > ? AND identity_hmac IS NOT NULL
+      RETURNING challenge_digest, code, visitor_id, identity_hmac, expires_at, created_at
+    `).bind(challengeDigest, now).first<WechatChallengeRow>();
+    return row ? this.toWechatChallenge(row) : null;
+  }
+
+  async claimWechatCode(code: string, identityHmac: string, now: number): Promise<boolean> {
+    const row = await this.database.prepare(`
+      UPDATE wechat_verification_challenges SET identity_hmac = ?
+      WHERE code = ? AND expires_at > ?
+        AND (identity_hmac IS NULL OR identity_hmac = ?)
+      RETURNING challenge_digest
+    `).bind(identityHmac, code, now, identityHmac).first<{ challenge_digest: string }>();
+    return row !== null;
+  }
+
+  private toWechatChallenge(row: WechatChallengeRow): WechatChallengeRecord {
+    return {
+      challengeDigest: row.challenge_digest, code: row.code, visitorId: row.visitor_id,
+      identityHmac: row.identity_hmac, expiresAt: row.expires_at, createdAt: row.created_at,
+    };
   }
 
   async listComments(input: { status: ModerationStatus; limit: number; cursor?: number }): Promise<{

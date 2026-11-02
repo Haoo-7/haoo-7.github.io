@@ -1,0 +1,90 @@
+import { zh } from './copy-zh';
+import type { Lang } from './lang';
+
+const en = {
+  pawLeave: 'Leave a paw print: I finished this',
+  pawRemove: 'Your paw print is on the line. Press again to take it back.',
+  finishedReading: 'Finished reading?',
+  thanksReading: 'Thanks for reading.',
+  noPaws: 'No paws yet. Tap the empty one.',
+  firstPaw: 'Yours is the first paw on the line.',
+  onePaw: '{count} paw on the line. Tap the empty one.',
+  pawsIncludingYours: '{count} paws on the line, yours included.',
+  pawsOnLine: '{count} paws on the line. Tap the empty one.',
+  pawTakingBack: 'Taking it back…',
+  pawSaving: 'Saving your paw print…',
+  pawSaveFailed: 'Couldn’t save your paw print. Try again.',
+  pawNotSaved: 'Your paw print didn’t save.',
+  emailPrivacy: 'Only to send a one-time code. Never shown.',
+  notesEmpty: 'No notes yet.',
+  notesLoadFailed: 'Couldn’t load notes.',
+  notesLoading: 'Loading notes…',
+  earlierLoadFailed: 'Couldn’t load. Try again.',
+  network: 'Couldn’t reach the server. Try again.',
+  rateLimited: 'Too many tries. Wait a while, then try again.',
+  codeInvalid: 'That code doesn’t match. Check the email and try again.',
+  emailUnavailable: 'Email codes aren’t available right now. Try again later.',
+  wechatUnavailable: 'WeChat verification isn’t available right now. Try again later.',
+  turnstileRequired: 'Finish the check above first.',
+  turnstileFailed: 'The check didn’t pass. Try it again.',
+  verificationRequired: 'Your verification expired. Verify again to post.',
+  unknownError: 'Something went wrong. Try again.',
+  nameLength: 'Use 2 to 20 characters.',
+  contentShort: 'Write at least 2 characters.',
+  contentLong: 'Use no more than 800 characters.',
+  emailRequired: 'Enter an email so we can send a code.',
+  emailInvalid: 'That email doesn’t look right.',
+  codeRequired: 'Enter the 6-digit code.',
+  latestCodeInvalid: 'That code doesn’t match. Check the latest email.',
+  codeSent: 'Sent to {email}',
+  codeResent: 'New code sent to {email}',
+  verificationMethods: 'Choose a verification method',
+  methodsLoading: 'Checking available verification methods…',
+  commentsClosed: 'Comments are temporarily closed.',
+  verificationReady: 'You’re verified and ready to post.',
+  wechatInstructions: 'Follow the WeChat official account and send it these 6 digits.',
+  wechatMobile: 'In WeChat, press and hold the QR code, or save it and scan it from your album.',
+  wechatCodeLabel: '6-digit WeChat verification code',
+  wechatStarting: 'Getting a verification code…',
+  wechatWaiting: 'Waiting for your message to the WeChat official account…',
+  wechatExpired: 'This code has expired. Get a new code to continue.',
+  wechatQueued: 'Send the code to the WeChat official account. Your note will post automatically once it is received.',
+  wechatCopied: 'Code copied.',
+  wechatCopyFailed: 'Couldn’t copy. Select the 6-digit code above.',
+} as const;
+
+export type NotesCopyKey = keyof typeof en;
+
+// 等宽标签和按钮中英两版都用英文
+export const notesLabels = {
+  notes: 'Notes',
+  leaveNote: 'Leave a note',
+  name: 'Name',
+  email: 'Email',
+  code: 'Code',
+  note: 'Note',
+  postNote: 'Post note',
+  cancel: 'Cancel',
+  resend: 'Resend',
+  changeEmail: 'Change email',
+  earlierNotes: 'Earlier notes',
+  retry: 'Retry',
+  backToIt: 'Back to it',
+  verifyAndPost: 'Verify and post',
+  posting: 'Posting…',
+  heldForReview: 'Held for review · only you see it',
+  justNow: 'Just now',
+  awaitingReview: 'awaiting review',
+  left: 'left',
+  wechat: 'WeChat',
+  copy: 'Copy',
+  newCode: 'New code',
+} as const;
+
+export const notesText = (lang: Lang) => (key: NotesCopyKey, values: Record<string, string | number> = {}) => {
+  const translated = lang === 'zh' ? zh.notes[key] : '';
+  return {
+    text: (translated || en[key]).replace(/\{(\w+)\}/g, (match, name: string) => String(values[name] ?? match)),
+    lang: translated ? 'zh-CN' : 'en',
+  };
+};

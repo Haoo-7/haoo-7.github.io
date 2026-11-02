@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>3 · 明信片寄留言</title>
+<link rel="stylesheet" href="assets/page.css">
+<style>
+  /* 读完了是给文章盖一个邮戳；留言是读者寄来的明信片，钉在一面墙上 */
+  .end { margin-top: 32px; padding-top: 28px; border-top: 1px solid var(--ink); display: grid; grid-template-columns: 220px 1fr; align-items: center; gap: 28px; }
+  .pm { position: relative; width: 220px; height: 110px; }
+  .pm img { width: 100%; height: 100%; filter: grayscale(1); opacity: .9; transform: rotate(-4deg); }
+  .pm .ring { position: absolute; left: 7px; top: 9px; width: 96px; height: 96px; display: grid; place-content: center; text-align: center; transform: rotate(-4deg); font-family: var(--mono); color: #1a1a1a; }
+  .pm .ring b { font-size: 17px; font-weight: 500; letter-spacing: .04em; }
+  .pm .ring span { font-size: 9px; letter-spacing: .14em; margin: 2px 0; }
+  .ask b { display: block; font-family: var(--serif); font-weight: 500; font-size: 26px; line-height: 1.3; }
+  .ask p { margin-top: 6px; font-size: 15px; color: var(--ink-2); }
+  .ask p strong { color: var(--ink); font-weight: 500; }
+  .ask button { margin-top: 14px; height: 44px; padding: 0 18px; border: 1px solid var(--ink); font-size: 15px; font-weight: 500; }
+
+  .notes-h { display: flex; align-items: baseline; justify-content: space-between; margin-top: 30px; }
+  .notes-h h2 { font-family: var(--serif); font-weight: 500; font-size: 26px; }
+  .notes-h h2 .mono { margin-left: 10px; color: var(--ink-2); }
+  .notes-h span { font-size: 15px; color: var(--ink-2); }
+  .wall { position: relative; height: 330px; margin-top: 18px; }
+  .pc { position: absolute; width: 320px; height: 211px; background: url("assets/postcard-raw.png") -31px -21px / 382px 255px no-repeat; filter: grayscale(.85) contrast(1.02); box-shadow: 0 12px 22px -16px rgba(18,18,18,.45); }
+  .pc .msg { position: absolute; left: 16px; top: 18px; width: 128px; font-family: var(--serif); font-size: 14px; line-height: 1.7; color: #1d1d1d; }
+  .pc .from { position: absolute; left: 18px; bottom: 18px; font-size: 13px; font-weight: 600; }
+  .pc .to { position: absolute; left: 176px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; color: #333; }
+  .pc .stamp { position: absolute; right: 16px; top: 13px; width: 38px; height: 64px; background: url("assets/front.webp") center / 100% 100%; display: grid; place-items: center; }
+  .pc .stamp img { width: 16px; opacity: .85; }
+  .pc .mk { position: absolute; right: 30px; top: 30px; width: 104px; height: 52px; background: url("assets/mark.webp") center / contain no-repeat; opacity: .72; transform: rotate(-12deg); }
+  .pc .mk span { position: absolute; left: 4px; top: 16px; width: 46px; text-align: center; font-family: var(--mono); font-size: 7.5px; line-height: 1.25; letter-spacing: .06em; color: #111; }
+  .a { left: 0; top: 0; transform: rotate(-1.6deg); }
+  .b { left: 360px; top: 18px; transform: rotate(1.2deg); }
+  /* 待审核：邮戳是 IN TRANSIT，卡片还没钉牢 */
+  .c { left: 110px; top: 214px; transform: rotate(-.6deg); }
+  .c .tr { position: absolute; right: 26px; top: 128px; padding: 3px 7px; border: 1.5px solid #222; font-family: var(--mono); font-size: 10px; letter-spacing: .12em; color: #222; transform: rotate(-8deg); opacity: .8; }
+  .pin { position: absolute; left: 50%; top: -5px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #2a2a2a; box-shadow: 0 2px 3px rgba(0,0,0,.35), inset -2px -2px 0 rgba(255,255,255,.12); }
+</style>
+</head>
+<body>
+<header class="bar"><span class="brand">Haoo</span><nav class="nav mono"><span>Work</span><span aria-current="page">Writing</span><span>About</span></nav><span class="clock mono">Guangzhou <b>14:20</b> UTC+8</span></header>
+<main class="post">
+  <aside class="side"><div class="toc"><span class="mono">Contents</span><ol>
+    <li><span class="mono">01</span><span>Kindle如今在中国市场的情况</span></li>
+    <li><span class="mono">02</span><span>为什么我推荐高中生用KPW3</span></li>
+    <li><span class="mono">03</span><span>我是怎么使用KPW3的？</span></li>
+    <li><span class="mono">04</span><span>KPW3的缺陷和不足</span></li>
+    <li class="on"><span class="mono">05</span><span>后记</span></li>
+  </ol></div></aside>
+  <div class="col">
+    <div class="prose" lang="zh-CN">
+      <p>当时由于感觉原文还不够成熟，没有发布到更多的平台。现在对原文稍加修改后发布，其中的很多用语可能比较业余，如有不足，还请多多包涵并指正。</p>
+    </div>
+
+    <div class="end">
+      <div class="pm" aria-hidden="true"><img src="assets/mark.webp" alt=""><div class="ring"><span>READ AT</span><b>OCT 29</b><span>HAOO.ME</span></div></div>
+      <div class="ask"><b>Got to the end?</b><p><strong>37</strong> readers have postmarked this one.</p><button type="button">Postmark it</button></div>
+    </div>
+
+    <div class="notes-h"><h2>Postcards <span class="mono">3</span></h2><span>Write one and drop it in</span></div>
+    <div class="wall">
+      <div class="pc a"><i class="pin"></i>
+        <p class="msg" lang="zh-CN">我也是高中用 KPW3 背单词，PDF 课件太小，裁边转 mobi 才勉强能看。</p>
+        <p class="from">— 林川</p>
+        <p class="to" style="top:88px">TO HAOO</p><p class="to" style="top:116px">RE: KINDLE PW3</p>
+        <span class="stamp"><img src="assets/github.svg" alt=""></span><span class="mk"><span>OCT 27<br>2026</span></span>
+      </div>
+      <div class="pc b"><i class="pin"></i>
+        <p class="msg" lang="zh-CN">270 块收的成色不错，羡慕。泡面盖警告。</p>
+        <p class="from">— mingyu</p>
+        <p class="to" style="top:88px">TO HAOO</p><p class="to" style="top:116px">RE: KINDLE PW3</p>
+        <span class="stamp"><img src="assets/bilibili.svg" alt=""></span><span class="mk"><span>OCT 21<br>2026</span></span>
+      </div>
+      <div class="pc c">
+        <p class="msg" lang="zh-CN">缺点那一节写得很实在，想看后续的越狱教程。</p>
+        <p class="from">— 你</p>
+        <p class="to" style="top:88px">TO HAOO</p><p class="to" style="top:116px">RE: KINDLE PW3</p>
+        <span class="stamp"><img src="assets/sspai.svg" alt=""></span><span class="tr">IN TRANSIT</span>
+      </div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

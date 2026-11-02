@@ -126,6 +126,112 @@ export const zh = {
     thanks: `谢谢读到这里的你。`,
   },
 
+  // ── 文章页文末（黑猫和留言）──
+  //
+  // 每句上面是位置和英文原句。留空 `` 时网页显示英文；{count}、{email} 原样保留，会换成人数和邮箱。
+  // 爪印、昵称、按钮这些等宽小字中英两版都用英文，不在这里。
+
+  notes: {
+    // 爪印按钮，读屏念的（还没按）：「Leave a paw print: I finished this」
+    pawLeave: ``,
+    // 爪印按钮，读屏念的（已经按过）：「Your paw print is on the line. Press again to take it back.」
+    pawRemove: ``,
+    // 猫旁边的一句，还没按爪印时：「Finished reading?」
+    finishedReading: ``,
+    // 猫旁边的一句，按了爪印以后：「Thanks for reading.」
+    thanksReading: ``,
+    // 人数那行，还没有人按：「No paws yet. Tap the empty one.」
+    noPaws: ``,
+    // 人数那行，你是第一个：「Yours is the first paw on the line.」
+    firstPaw: ``,
+    // 人数那行，只有一个人：「{count} paw on the line. Tap the empty one.」
+    onePaw: ``,
+    // 人数那行，包括你在内：「{count} paws on the line, yours included.」
+    pawsIncludingYours: ``,
+    // 人数那行，好几个人、你还没按：「{count} paws on the line. Tap the empty one.」
+    pawsOnLine: ``,
+    // 撤回爪印时，等服务器回话：「Taking it back…」
+    pawTakingBack: ``,
+    // 按下爪印后，等服务器回话：「Saving your paw print…」
+    pawSaving: ``,
+    // 爪印没存上，人数下面：「Couldn’t save your paw print. Try again.」
+    pawSaveFailed: ``,
+    // 爪印没存上而人已经滚走，屏幕底部的提示：「Your paw print didn’t save.」
+    pawNotSaved: ``,
+    // 邮箱输入框下面的小字：「Only to send a one-time code. Never shown.」
+    emailPrivacy: ``,
+    // 还没有留言：「No notes yet.」
+    notesEmpty: ``,
+    // 留言加载失败：「Couldn’t load notes.」
+    notesLoadFailed: ``,
+    // 留言加载中：「Loading notes…」
+    notesLoading: ``,
+    // 「Earlier notes」加载失败，按钮上：「Couldn’t load. Try again.」
+    earlierLoadFailed: ``,
+    // 连不上服务器：「Couldn’t reach the server. Try again.」
+    network: ``,
+    // 操作太频繁：「Too many tries. Wait a while, then try again.」
+    rateLimited: ``,
+    // 邮箱验证码不对：「That code doesn’t match. Check the email and try again.」
+    codeInvalid: ``,
+    // 邮箱验证暂时不可用：「Email codes aren’t available right now. Try again later.」
+    emailUnavailable: ``,
+    // 公众号验证暂时不可用：「WeChat verification isn’t available right now. Try again later.」
+    wechatUnavailable: ``,
+    // 还没做完人机验证：「Finish the check above first.」
+    turnstileRequired: ``,
+    // 人机验证没通过：「The check didn’t pass. Try it again.」
+    turnstileFailed: ``,
+    // 验证过期了，要重新验证：「Your verification expired. Verify again to post.」
+    verificationRequired: ``,
+    // 其他出错：「Something went wrong. Try again.」
+    unknownError: ``,
+    // 昵称长度不对：「Use 2 to 20 characters.」
+    nameLength: ``,
+    // 留言太短：「Write at least 2 characters.」
+    contentShort: ``,
+    // 留言太长：「Use no more than 800 characters.」
+    contentLong: ``,
+    // 没填邮箱：「Enter an email so we can send a code.」
+    emailRequired: ``,
+    // 邮箱格式不对：「That email doesn’t look right.」
+    emailInvalid: ``,
+    // 没填 6 位验证码：「Enter the 6-digit code.」
+    codeRequired: ``,
+    // 邮箱验证码不对（提示看最新一封）：「That code doesn’t match. Check the latest email.」
+    latestCodeInvalid: ``,
+    // 验证码已发到哪个邮箱：「Sent to {email}」
+    codeSent: ``,
+    // 重发后的验证码发到哪个邮箱：「New code sent to {email}」
+    codeResent: ``,
+    // 「Email / WeChat」切换，读屏念的：「Choose a verification method」
+    verificationMethods: ``,
+    // 正在查有哪些验证方式：「Checking available verification methods…」
+    methodsLoading: ``,
+    // 两种验证都不可用，评论暂时关闭：「Comments are temporarily closed.」
+    commentsClosed: ``,
+    // 已经验证过，可以直接发：「You’re verified and ready to post.」
+    verificationReady: ``,
+    // 公众号面板：怎么验证：「Follow the WeChat official account and send it these 6 digits.」
+    wechatInstructions: ``,
+    // 公众号面板：手机上怎么扫码：「In WeChat, press and hold the QR code, or save it and scan it from your album.」
+    wechatMobile: ``,
+    // 公众号面板：6 位码，读屏念的：「6-digit WeChat verification code」
+    wechatCodeLabel: ``,
+    // 公众号面板：正在拿码：「Getting a verification code…」
+    wechatStarting: ``,
+    // 公众号面板：等你把码发过去：「Waiting for your message to the WeChat official account…」
+    wechatWaiting: ``,
+    // 公众号面板：码过期了：「This code has expired. Get a new code to continue.」
+    wechatExpired: ``,
+    // 公众号面板：按了发布、还没验证：「Send the code to the WeChat official account. Your note will post automatically once it is received.」
+    wechatQueued: ``,
+    // 公众号面板：复制成功：「Code copied.」
+    wechatCopied: ``,
+    // 公众号面板：复制失败：「Couldn’t copy. Select the 6-digit code above.」
+    wechatCopyFailed: ``,
+  },
+
   // ── 搜索结果和分享卡片里的一句话简介（网页上看不到）───
 
   meta: {

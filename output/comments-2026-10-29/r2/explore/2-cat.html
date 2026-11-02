@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>2 · 黑猫守在文末</title>
+<link rel="stylesheet" href="assets/page.css">
+<style>
+  /* 文末是一条地平线，猫坐在线上，读完的人在线上留下一串爪印 */
+  .end { position: relative; margin-top: 54px; height: 196px; border-bottom: 1px solid var(--ink); }
+  .cat { position: absolute; left: -6px; bottom: -1px; width: 140px; }
+  .cat svg { display: block; width: 100%; height: auto; }
+  .cat-body, .cat-skull, .cat-ear { fill: var(--ink); }
+  .cat-tail { fill: none; stroke: var(--ink); stroke-width: 8; stroke-linecap: round; }
+  .cat-line { fill: none; stroke: #3A3A38; stroke-width: 1.2; stroke-linecap: round; }
+  .cat-whisk path { fill: none; stroke: var(--dim); stroke-width: .8; stroke-linecap: round; }
+  .cat-nose { fill: #4A4A47; }
+  .cat-mouth { fill: none; stroke: #4A4A47; stroke-width: 1; stroke-linecap: round; }
+  .cat-eye, .cat-glint { fill: var(--paper); }
+  .cat-pupil { fill: var(--ink); }
+  .cat-blush { fill: #4A4A47; opacity: .0; }
+
+  .trail { position: absolute; left: 160px; bottom: 8px; }
+  .trail svg { display: block; overflow: visible; }
+  .paw { fill: var(--ink); }
+  /* 读者自己的那一格：空着的虚线爪印，按下去猫就走过来按上 */
+  .mine { position: absolute; left: 652px; bottom: 6px; width: 34px; height: 34px; display: grid; place-items: center; border: 1px dashed var(--ink-2); border-radius: 50%; }
+  .mine svg { width: 16px; opacity: .3; transform: rotate(90deg); }
+  .ask { position: absolute; right: 0; bottom: 52px; text-align: right; }
+  .ask b { display: block; font-family: var(--serif); font-weight: 500; font-size: 24px; line-height: 1.3; }
+  .ask span { display: block; margin-top: 6px; font-size: 15px; color: var(--ink-2); }
+  .ask span strong { color: var(--ink); font-weight: 500; }
+  .hint { position: absolute; left: 618px; bottom: -30px; color: var(--ink-2); font-size: 12px; }
+
+  /* 留言：猫爪下压着一张折起来的纸条，那就是写留言的入口 */
+  .notes-h { display: flex; align-items: baseline; justify-content: space-between; margin-top: 64px; }
+  .notes-h h2 { font-family: var(--serif); font-weight: 500; font-size: 26px; }
+  .notes-h h2 .mono { margin-left: 10px; color: var(--ink-2); }
+  .slip { display: inline-flex; align-items: center; gap: 10px; padding: 9px 14px 9px 12px; background: #F7F6F2; box-shadow: 0 1px 0 var(--rule), 0 6px 14px -10px rgba(18,18,18,.35); transform: rotate(-2deg); font-size: 15px; font-weight: 500; }
+  .slip svg { width: 13px; }
+  .note { padding: 22px 0 0; display: grid; grid-template-columns: 22px 1fr; gap: 0 12px; }
+  .note > svg { width: 13px; margin-top: 5px; transform: rotate(90deg); opacity: .85; }
+  .meta { display: flex; gap: 16px; align-items: baseline; font-size: 15px; }
+  .meta b { font-weight: 600; }
+  .meta .mono { color: var(--ink-2); }
+  .body { grid-column: 2; margin-top: 8px; font-family: var(--serif); font-size: 17px; line-height: 1.8; }
+  .note.held { position: relative; }
+  .note.held .body, .note.held .meta b { color: var(--ink-2); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="paw" viewBox="0 0 12 12">
+      <ellipse class="paw" cx="6" cy="8.2" rx="3.1" ry="2.6"/>
+      <ellipse class="paw" cx="2.1" cy="4.6" rx="1.15" ry="1.45"/>
+      <ellipse class="paw" cx="4.6" cy="2.6" rx="1.15" ry="1.5"/>
+      <ellipse class="paw" cx="7.4" cy="2.6" rx="1.15" ry="1.5"/>
+      <ellipse class="paw" cx="9.9" cy="4.6" rx="1.15" ry="1.45"/>
+    </symbol>
+  </defs>
+</svg>
+<header class="bar"><span class="brand">Haoo</span><nav class="nav mono"><span>Work</span><span aria-current="page">Writing</span><span>About</span></nav><span class="clock mono">Guangzhou <b>14:20</b> UTC+8</span></header>
+<main class="post">
+  <aside class="side"><div class="toc"><span class="mono">Contents</span><ol>
+    <li><span class="mono">01</span><span>Kindle如今在中国市场的情况</span></li>
+    <li><span class="mono">02</span><span>为什么我推荐高中生用KPW3</span></li>
+    <li><span class="mono">03</span><span>我是怎么使用KPW3的？</span></li>
+    <li><span class="mono">04</span><span>KPW3的缺陷和不足</span></li>
+    <li class="on"><span class="mono">05</span><span>后记</span></li>
+  </ol></div></aside>
+  <div class="col">
+    <div class="prose" lang="zh-CN">
+      <p>当时由于感觉原文还不够成熟，没有发布到更多的平台。现在对原文稍加修改后发布，其中的很多用语可能比较业余，如有不足，还请多多包涵并指正。</p>
+    </div>
+
+    <div class="end">
+      <div class="cat" aria-hidden="true">
+        <svg viewBox="20 40 120 152">
+          <path class="cat-tail" d="M92 184 C106 186 118 187 130 186 C138 185.5 142 182 141 177"/>
+          <path class="cat-body" d="M64 108 C48 108 40 120 39 134 C38 148 30 160 30 174 C30 185 37 190 46 190 L82 190 C91 190 98 185 98 174 C98 160 90 148 89 134 C88 120 80 108 64 108 Z"/>
+          <path class="cat-line" d="M48 190 C48 184 52 181 56 181 C60 181 63 184 63 190 M65 190 C65 184 68 181 72 181 C76 181 80 184 80 190"/>
+          <path class="cat-ear" d="M29 84 C28 68 29 54 33 46 C34 44 36 43.5 38 45 C45 51 52 57 57 64 Z"/>
+          <path class="cat-ear" d="M99 84 C100 68 99 54 95 46 C94 44 92 43.5 90 45 C83 51 76 57 71 64 Z"/>
+          <path class="cat-skull" d="M64 62 C86 62 102 74 102 94 C102 110 88 120 64 120 C40 120 26 110 26 94 C26 74 42 62 64 62 Z"/>
+          <g class="cat-whisk"><path d="M31 100 L9 96 M31 104 L10 107"/></g>
+          <g class="cat-whisk"><path d="M97 100 L119 96 M97 104 L118 107"/></g>
+          <path class="cat-nose" d="M62 101 L66 101 L64 103.2 Z"/>
+          <path class="cat-mouth" d="M60.5 105 Q62.2 107.4 64 105 Q65.8 107.4 67.5 105"/>
+          <ellipse class="cat-eye" cx="50" cy="92" rx="11" ry="11.5"/>
+          <ellipse class="cat-eye" cx="78" cy="92" rx="11" ry="11.5"/>
+          <ellipse class="cat-pupil" cx="54.5" cy="94" rx="5" ry="5.8"/>
+          <ellipse class="cat-pupil" cx="82.5" cy="94" rx="5" ry="5.8"/>
+          <circle class="cat-glint" cx="57" cy="90.5" r="1.8"/>
+          <circle class="cat-glint" cx="85" cy="90.5" r="1.8"/>
+        </svg>
+      </div>
+      <div class="trail" aria-label="37 readers finished (26 shown)">
+        <svg width="500" height="34" viewBox="0 0 500 34">
+        <use href="#paw" width="16" height="16" transform="translate(0.0 2) rotate(87 8 8)" opacity="0.83"/>
+        <use href="#paw" width="16" height="16" transform="translate(19.0 15) rotate(92 8 8)" opacity="0.81"/>
+        <use href="#paw" width="16" height="16" transform="translate(38.0 2) rotate(91 8 8)" opacity="0.87"/>
+        <use href="#paw" width="16" height="16" transform="translate(57.0 15) rotate(83 8 8)" opacity="0.90"/>
+        <use href="#paw" width="16" height="16" transform="translate(76.0 2) rotate(83 8 8)" opacity="0.89"/>
+        <use href="#paw" width="16" height="16" transform="translate(95.0 15) rotate(83 8 8)" opacity="0.82"/>
+        <use href="#paw" width="16" height="16" transform="translate(114.0 2) rotate(89 8 8)" opacity="0.97"/>
+        <use href="#paw" width="16" height="16" transform="translate(133.0 15) rotate(84 8 8)" opacity="0.84"/>
+        <use href="#paw" width="16" height="16" transform="translate(152.0 2) rotate(92 8 8)" opacity="0.99"/>
+        <use href="#paw" width="16" height="16" transform="translate(171.0 15) rotate(91 8 8)" opacity="0.88"/>
+        <use href="#paw" width="16" height="16" transform="translate(190.0 2) rotate(98 8 8)" opacity="0.81"/>
+        <use href="#paw" width="16" height="16" transform="translate(209.0 15) rotate(96 8 8)" opacity="0.86"/>
+        <use href="#paw" width="16" height="16" transform="translate(228.0 2) rotate(84 8 8)" opacity="0.82"/>
+        <use href="#paw" width="16" height="16" transform="translate(247.0 15) rotate(87 8 8)" opacity="0.96"/>
+        <use href="#paw" width="16" height="16" transform="translate(266.0 2) rotate(85 8 8)" opacity="0.92"/>
+        <use href="#paw" width="16" height="16" transform="translate(285.0 15) rotate(92 8 8)" opacity="0.87"/>
+        <use href="#paw" width="16" height="16" transform="translate(304.0 2) rotate(91 8 8)" opacity="0.81"/>
+        <use href="#paw" width="16" height="16" transform="translate(323.0 15) rotate(83 8 8)" opacity="0.84"/>
+        <use href="#paw" width="16" height="16" transform="translate(342.0 2) rotate(93 8 8)" opacity="0.89"/>
+        <use href="#paw" width="16" height="16" transform="translate(361.0 15) rotate(87 8 8)" opacity="0.92"/>
+        <use href="#paw" width="16" height="16" transform="translate(380.0 2) rotate(89 8 8)" opacity="0.86"/>
+        <use href="#paw" width="16" height="16" transform="translate(399.0 15) rotate(95 8 8)" opacity="0.94"/>
+        <use href="#paw" width="16" height="16" transform="translate(418.0 2) rotate(86 8 8)" opacity="0.91"/>
+        <use href="#paw" width="16" height="16" transform="translate(437.0 15) rotate(90 8 8)" opacity="0.98"/>
+        <use href="#paw" width="16" height="16" transform="translate(456.0 2) rotate(94 8 8)" opacity="0.86"/>
+        <use href="#paw" width="16" height="16" transform="translate(475.0 15) rotate(98 8 8)" opacity="0.82"/>
+        </svg>
+      </div>
+      <button class="mine" type="button" aria-label="Leave your paw print"><svg viewBox="0 0 12 12"><use href="#paw"/></svg></button>
+            <div class="ask"><b>Finished reading?</b><span><strong>37</strong> paws on the line. Tap the empty one.</span></div>
+    </div>
+
+    <div class="notes-h">
+      <h2>Notes <span class="mono">3</span></h2>
+      <span class="slip"><svg viewBox="0 0 12 12"><use href="#paw"/></svg>Leave a note</span>
+    </div>
+    <div class="note">
+      <svg viewBox="0 0 12 12"><use href="#paw"/></svg>
+      <p class="meta"><b>林川</b><span class="mono">2026-10-27</span></p>
+      <p class="body" lang="zh-CN">我也是高中用 KPW3 背单词，最大的问题是 PDF 课件太小。后来裁边再转 mobi 才勉强能看。</p>
+    </div>
+    <div class="note">
+      <svg viewBox="0 0 12 12"><use href="#paw"/></svg>
+      <p class="meta"><b>mingyu</b><span class="mono">2026-10-21</span></p>
+      <p class="body" lang="zh-CN">270 块收的成色不错，羡慕。</p>
+    </div>
+  </div>
+</main>
+</body>
+</html>
