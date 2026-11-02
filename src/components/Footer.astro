@@ -11,6 +11,7 @@ interface Props {
   tail?: boolean;
 }
 const { lang = 'en', hello = true, tail = false } = Astro.props;
+const isSponsor = Astro.url.pathname.replace(/^\/zh(?=\/|$)/, '') === '/sponsor/';
 ---
 <footer class="end">
   <div class="end-in">
@@ -30,7 +31,10 @@ const { lang = 'en', hello = true, tail = false } = Astro.props;
     <div class:list={['end-line mono', { 'has-tail': tail }]} lang="en">
       <a class="brand" href={pathFor('/', lang)}>Haoo</a>
       <span class="tag">Life, Tech &amp; History · Built by hand in Guangzhou · 2026</span>
-      {tail ? <slot /> : <a href="#top">Back to top ↑</a>}
+      <span class="end-actions">
+        <a class="end-sponsor" href={pathFor('/sponsor/', lang)} aria-current={isSponsor ? 'page' : undefined} aria-label={ui[lang].a11y.sponsor} lang={lang === 'zh' ? 'zh-CN' : 'en'}>Sponsor</a>
+        {tail ? <slot /> : <a href="#top">Back to top ↑</a>}
+      </span>
     </div>
   </div>
 </footer>

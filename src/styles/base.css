@@ -57,6 +57,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .end-line { height: 120px; display: flex; justify-content: space-between; align-items: center; gap: 24px; color: var(--ink-2); }
 .end-full + .end-line { border-top: 1px solid var(--rule); }
 .end-line .brand { color: var(--ink); }
+.end-actions { display: flex; align-items: center; gap: 24px; }
+.end-sponsor { color: var(--ink-2); border-bottom: 1px solid transparent; padding-bottom: 2px; }
+.end-sponsor:hover, .end-sponsor:focus-visible, .end-sponsor[aria-current] { color: var(--ink); border-bottom-color: var(--ink); }
 
 /* 图上定位：素材按设计稿坐标摆，叠加物用百分比贴在图上 */
 .crop { position: relative; overflow: hidden; }
@@ -100,6 +103,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   .lang-switch { font-size: 11px; letter-spacing: 0; gap: 4px; }
   .end-line { height: auto; padding: 28px 0 32px; flex-wrap: wrap; }
   .end-line .tag { order: 3; width: 100%; }
+  .end-actions { gap: 16px; }
 }
 @media (max-width: 374px) { .bar-in { column-gap: 8px; } .bar-in .nav { gap: 8px; font-size: 11px; } }
 @media (prefers-reduced-motion: reduce) {

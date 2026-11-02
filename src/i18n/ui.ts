@@ -7,6 +7,7 @@ export const ui = {
       work: 'Small tools built for real problems: what each one solves, how it works and where to get it.',
       writing: 'Essays, reviews and history research by Haoo, written in Chinese.',
       about: 'Haoo is a history undergrad in Guangzhou who builds like an engineer. About, and how to get in touch.',
+      sponsor: 'Support Haoo’s blog: no ads, no paywall, no tracking. Leave a tip by WeChat, or write and tell me what helped.',
     },
     a11y: {
       skip: 'Skip to content',
@@ -27,6 +28,9 @@ export const ui = {
       closeNote: 'Close note',
       loading: 'Loading',
       copyFailed: 'Couldn’t copy. Select the address above.',
+      sponsor: 'Sponsor this blog',
+      sponsorList: 'Ways to support',
+      sponsorQr: 'WeChat tip code for Haoo',
     },
     alt: {
       life: 'A paperback, a glass of water and earbuds on a desk by the window',
@@ -63,6 +67,16 @@ export const ui = {
       ],
     },
     contact: { sleep: 'Probably at a desk, building something.' },
+    sponsor: {
+      kicker: 'Support',
+      lede: 'This blog has no ads, no paywall, and no tracking. If it helped, you can leave a tip. No amount is expected.',
+      source: 'Haoo. “Everything here has a source.” Guangzhou, 2026.',
+      sources: 'Sources',
+      alt: 'Not into tips? Tell me what helped →',
+      scan: 'On a computer? Open WeChat on your phone and scan.',
+      scanPhone: 'On a phone? Long-press the code to save, then scan it in WeChat.',
+      thanks: 'Thank you for reading.',
+    },
   },
   zh: {
     meta: zh.meta,
@@ -85,6 +99,9 @@ export const ui = {
       closeNote: '关闭注释',
       loading: '加载中',
       copyFailed: '没能复制，请手动选中上面的邮箱地址。',
+      sponsor: '赞助这个博客',
+      sponsorList: '赞助方式',
+      sponsorQr: 'Haoo 的微信赞赏码',
     },
     alt: {
       life: '窗边书桌上放着一本平装书、一杯水和一副耳机',
@@ -112,5 +129,15 @@ export const ui = {
       chapters: zh.aboutChapters,
     },
     contact: { sleep: zh.standby },
+    sponsor: {
+      kicker: 'Support',
+      lede: zh.sponsor.lede,
+      source: zh.sponsor.source,
+      sources: 'Sources',
+      alt: zh.sponsor.alt,
+      scan: zh.sponsor.scan,
+      scanPhone: zh.sponsor.scanPhone,
+      thanks: zh.sponsor.thanks,
+    },
   },
 } as const;

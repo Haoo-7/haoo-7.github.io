@@ -1,0 +1,74 @@
+---
+import Base from '../layouts/Base.astro';
+import { siteConfig, type SponsorMethod } from '../data/site';
+import type { Lang } from '../i18n/lang';
+import { ui } from '../i18n/ui';
+import '../styles/sponsor.css';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = ui[lang];
+const methods = siteConfig.sponsorMethods.filter((m: SponsorMethod) => m.enabled && (m.kind === 'qr' || Boolean(m.href)));
+const qr = methods.find((m) => m.kind === 'qr');
+const count = methods.length;
+const countLabel = count > 1 ? `01—${String(count).padStart(2, '0')}` : '01';
+---
+<Base lang={lang} title="Sponsor" description={t.meta.sponsor} active="/sponsor/" hello={false}>
+  <section class:list={['fn-page', { 'is-multi': count > 1 }]} aria-labelledby="fn-h">
+    <div class="fn-hero">
+      <p class="fn-kicker mono"><b>Fig. 09</b><span>{t.sponsor.kicker}</span></p>
+      <h1 class="fn-title" id="fn-h">
+        <span class="line"><span>Everything here</span></span>
+        <span class="line"><span>has a source.</span></span>
+        <span class="line"><span><em>Be one.</em></span></span>
+      </h1>
+
+      <div class="fn-space" aria-hidden="true"></div>
+
+      <div class="fn-note">
+        <span class="fn-sup mono" aria-hidden="true">1</span>
+        <div class:list={['fn-entry', { 'no-qr': !qr }]}>
+          <div class="fn-text">
+            <p class="fn-source" set:html={t.sponsor.source}></p>
+            <p class="fn-lede" set:html={t.sponsor.lede}></p>
+
+            <div class="fn-list-head mono"><span>{t.sponsor.sources}</span><span>{countLabel}</span></div>
+            <ol class="fn-list" aria-label={t.a11y.sponsorList}>
+              {methods.map((m, i) => (
+                <li class="fn-item">
+                  {m.kind === 'qr' ? (
+                    <span class="row-inner">
+                      <span class="n">{String(i + 1).padStart(2, '0')}</span>
+                      <span class="name">{m.label}</span>
+                      <span class="detail">{m.detail}</span>
+                    </span>
+                  ) : (
+                    <a class="row-inner" href={m.href} target="_blank" rel="noopener">
+                      <span class="n">{String(i + 1).padStart(2, '0')}</span>
+                      <span class="name">{m.label}</span>
+                      <span class="detail">{m.detail}</span>
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ol>
+
+            <p class="fn-alt mono"><a href={`mailto:${siteConfig.email}`}>{t.sponsor.alt}</a></p>
+            <p class="fn-thanks">{t.sponsor.thanks}</p>
+          </div>
+
+          {qr && (
+            <figure class="fn-plate">
+              <div class="fn-window">
+                <img src="/images/sponsor/wechat-tip.png" width="640" height="640" alt={t.a11y.sponsorQr} decoding="async" />
+                <span class="fn-crop tl" aria-hidden="true"></span><span class="fn-crop tr" aria-hidden="true"></span><span class="fn-crop bl" aria-hidden="true"></span><span class="fn-crop br" aria-hidden="true"></span>
+              </div>
+              <figcaption class="mono"><span>01 · {qr.label}</span><span>Scan</span></figcaption>
+              <p class="fn-scan mono">{t.sponsor.scan}<br />{t.sponsor.scanPhone}</p>
+            </figure>
+          )}
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>

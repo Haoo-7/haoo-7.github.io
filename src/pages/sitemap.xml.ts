@@ -7,7 +7,7 @@ export const GET: APIRoute = async ({ site }) => {
   const posts = (await getCollection('posts', ({ data }) => !data.draft))
     .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
   const pages = [
-    ...['/', '/work/', '/writing/', '/about/'].map((path) => ({ path, lastmod: undefined })),
+    ...['/', '/work/', '/writing/', '/about/', '/sponsor/'].map((path) => ({ path, lastmod: undefined })),
     ...posts.map(({ slug, data }) => ({
       path: `/writing/${slug}/`,
       lastmod: data.pubDate.toISOString(),
