@@ -1,0 +1,94 @@
+[
+  {
+    "file": "page.png",
+    "target": "http://localhost:4321/",
+    "name": "page",
+    "state": null,
+    "size": "390x844",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "numbered",
+        "label": "标题上方的编号标签",
+        "count": 4,
+        "examples": [
+          "span.n.mono「01 · OBSIDIAN PLUGIN」",
+          "span.n.mono「02 · AGENT SKILL」",
+          "span.n.mono「03 · AGENT WORKFLOW」"
+        ]
+      },
+      {
+        "rule": "tightLeading",
+        "label": "多行正文行高过紧",
+        "count": 2,
+        "examples": [
+          "span「Playing with AI. Vibe co」（1.12）",
+          "span.egg.mono「WORTH A MENTION: TOP 3 I」（1.12）"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "ai-assisted-learning.png",
+    "target": "http://localhost:4321/writing/ai-assisted-learning/",
+    "name": "ai-assisted-learning",
+    "state": null,
+    "size": "390x844",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "headingSpacing",
+        "label": "标题离上文比离下文还近",
+        "count": 1,
+        "examples": [
+          "h2#注释「注释」（上 64px，下 72px）"
+        ]
+      },
+      {
+        "rule": "englishLabel",
+        "label": "中文界面里的英文大写标签",
+        "count": 8,
+        "examples": [
+          "a.skip.mono「SKIP TO CONTENT」",
+          "a.back.mono「← ALL WRITING」",
+          "span「31 MIN READ」"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "sheet.png",
+    "width": 844,
+    "height": 924,
+    "columns": 2,
+    "items": [
+      {
+        "naturalWidth": 390,
+        "naturalHeight": 844,
+        "width": 390,
+        "height": 844,
+        "labelHeight": 32,
+        "x": 24,
+        "y": 24,
+        "label": "page",
+        "labelY": 876
+      },
+      {
+        "naturalWidth": 390,
+        "naturalHeight": 844,
+        "width": 390,
+        "height": 844,
+        "labelHeight": 32,
+        "x": 430,
+        "y": 24,
+        "label": "ai-assisted-learning",
+        "labelY": 876
+      }
+    ],
+    "issues": []
+  }
+]

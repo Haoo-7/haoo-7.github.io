@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "project": "Haoo Blog — 01 Footnote, extensible",
+  "brief": "01 脚注做成“来源列表”：现在只有微信赞赏码，以后加爱发电、Ko-fi 只是多两行；不换首屏骨架，也不换二维码的位置逻辑。",
+  "round": "01 扩展性 · 2026-11-02",
+  "lang": "zh",
+  "nativeViewport": "1440x900",
+  "candidates": [
+    {
+      "id": "01",
+      "name": "01 现在 · 微信",
+      "concept": "一条脚注，一个来源：微信赞赏码。",
+      "typography": "Literata 88px · Instrument Sans 18px letter · IBM Plex Mono 10–12px list",
+      "traits": [
+        "1 个来源",
+        "二维码 296",
+        "首屏骨架不变"
+      ],
+      "palette": [
+        "#EFEEEA",
+        "#121212",
+        "#5E5E5A",
+        "#2E6FA8"
+      ],
+      "source": "01-now.html"
+    },
+    {
+      "id": "02",
+      "name": "02 以后 · 三种",
+      "concept": "同一条脚注，三个来源：微信、爱发电、Ko-fi。",
+      "typography": "Literata 88px · Instrument Sans 18px letter · IBM Plex Mono 10–12px list",
+      "traits": [
+        "3 个来源",
+        "二维码 280",
+        "只加两行"
+      ],
+      "palette": [
+        "#EFEEEA",
+        "#121212",
+        "#5E5E5A",
+        "#2E6FA8"
+      ],
+      "source": "01-later.html"
+    }
+  ]
+}

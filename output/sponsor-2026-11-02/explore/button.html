@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sponsor key — states</title>
+<style>
+  @font-face { font-family: "Lit"; src: url("assets/literata.woff2") format("woff2"); font-weight: 300 800; font-display: block; }
+  @font-face { font-family: "Sans"; src: url("assets/instrument-sans.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+  @font-face { font-family: "Mono"; src: url("assets/plex-mono-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Mono"; src: url("assets/plex-mono-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+  :root { --paper:#EFEEEA; --ink:#121212; --ink-2:#5E5E5A; --rule:#C9C8C3; --blue:#2E6FA8; --serif:"Lit",Georgia,serif; --sans:"Sans",system-ui,sans-serif; --mono:"Mono",monospace; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { background:var(--paper); }
+  body { background:var(--paper); color:var(--ink); font-family:var(--serif); -webkit-font-smoothing:antialiased; }
+  a { color:inherit; text-decoration:none; }
+  .mono { font-family:var(--mono); font-size:13px; letter-spacing:.04em; text-transform:uppercase; }
+  .wrap { max-width:1200px; margin:0 auto; padding:64px 64px 72px; }
+  .head { display:flex; justify-content:space-between; align-items:baseline; gap:24px; border-bottom:1px solid var(--rule); padding-bottom:18px; }
+  .head h1 { font-weight:400; font-size:40px; letter-spacing:-.025em; }
+  .head h1 em { font-style:italic; font-weight:300; }
+  .head p { color:var(--ink-2); }
+  .bar-mock { margin-top:40px; border:1px solid var(--rule); padding:18px 22px; display:flex; justify-content:space-between; align-items:center; gap:24px; }
+  .bar-mock .brand { font-weight:600; font-size:22px; }
+  .bar-mock .nav { display:flex; gap:28px; color:var(--ink); }
+  .bar-mock .right { display:flex; align-items:center; gap:22px; }
+  .bar-mock .lang { display:flex; gap:6px; }
+  .bar-mock .lang a[aria-current] { border-bottom:1px solid var(--ink); padding-bottom:2px; }
+  .bar-mock .clock { color:var(--ink-2); display:flex; gap:8px; align-items:center; }
+  .dot { width:7px; height:7px; border-radius:50%; background:var(--ink); }
+
+  .sponsor-btn { display:inline-flex; align-items:center; gap:7px; padding:7px 9px 6px; border:1px solid var(--ink); font-family:var(--mono); font-size:11px; letter-spacing:.07em; line-height:1; text-transform:uppercase; background:transparent; color:var(--ink); }
+  .sponsor-btn .mark { font-family:var(--serif); font-size:13px; line-height:1; letter-spacing:0; }
+  .sponsor-btn.is-hover, .sponsor-btn.is-current { background:var(--ink); color:var(--paper); }
+  .sponsor-btn.is-focus { outline:2px solid var(--blue); outline-offset:4px; }
+  .sponsor-btn.is-phone { width:26px; height:26px; padding:0; justify-content:center; }
+  .sponsor-btn.is-phone .label { display:none; }
+
+  .grid { margin-top:56px; display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--rule); border:1px solid var(--rule); }
+  .cell { background:var(--paper); padding:28px 24px 24px; min-height:190px; display:flex; flex-direction:column; justify-content:space-between; gap:28px; }
+  .cell > .label { color:var(--ink-2); font-size:10px; }
+  .cell > .label b { color:var(--ink); font-weight:500; display:block; margin-bottom:5px; font-size:11px; }
+  .cell .demo { display:flex; align-items:center; min-height:36px; }
+  .cell .note { color:var(--ink-2); font-family:var(--sans); font-size:12px; line-height:1.45; text-transform:none; letter-spacing:0; }
+  .foot { margin-top:32px; display:flex; justify-content:space-between; gap:24px; color:var(--ink-2); }
+  .foot .note { font-family:var(--sans); font-size:14px; line-height:1.5; text-transform:none; letter-spacing:0; max-width:620px; }
+  @media (max-width:800px) {
+    .wrap { padding:40px 20px 48px; }
+    .head { display:block; }
+    .head h1 { font-size:32px; margin-bottom:10px; }
+    .bar-mock { overflow:hidden; padding:14px; }
+    .bar-mock .nav { display:none; }
+    .bar-mock .right { gap:8px; }
+    .bar-mock .clock { display:none; }
+    .grid { grid-template-columns:1fr 1fr; }
+    .foot { display:block; }
+    .foot .note { margin-top:8px; }
+  }
+  @media (max-width:480px) { .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="head mono">
+      <h1>Sponsor <em>key.</em></h1>
+      <p>One shared control · 1440 / 390</p>
+    </header>
+
+    <div class="bar-mock">
+      <span class="brand">Haoo</span>
+      <nav class="nav mono"><a href="#">Work</a><a href="#">Writing</a><a href="#">About</a></nav>
+      <div class="right mono">
+        <span class="sponsor-btn is-current" aria-current="page"><span class="mark" aria-hidden="true">¥</span><span class="label">Sponsor</span></span>
+        <span class="lang"><a href="#" aria-current="page">EN</a><span>/</span><a href="#">中</a></span>
+        <span class="clock"><i class="dot"></i>Guangzhou 09:26 UTC+8</span>
+      </div>
+    </div>
+
+    <section class="grid mono" aria-label="Sponsor button states">
+      <div class="cell">
+        <p class="label"><b>01 Default</b>Top bar, every page</p>
+        <div class="demo"><span class="sponsor-btn"><span class="mark" aria-hidden="true">¥</span><span class="label">Sponsor</span></span></div>
+        <p class="note">1px ink key, paper fill. No radius, no shadow.</p>
+      </div>
+      <div class="cell">
+        <p class="label"><b>02 Hover</b>Pointer or keyboard</p>
+        <div class="demo"><span class="sponsor-btn is-hover"><span class="mark" aria-hidden="true">¥</span><span class="label">Sponsor</span></span></div>
+        <p class="note">Inverts in two steps; same size, no layout shift.</p>
+      </div>
+      <div class="cell">
+        <p class="label"><b>03 Current</b>On /sponsor/</p>
+        <div class="demo"><span class="sponsor-btn is-current"><span class="mark" aria-hidden="true">¥</span><span class="label">Sponsor</span></span></div>
+        <p class="note">Stays inverted and carries aria-current.</p>
+      </div>
+      <div class="cell">
+        <p class="label"><b>04 Focus</b>Keyboard</p>
+        <div class="demo"><span class="sponsor-btn is-focus"><span class="mark" aria-hidden="true">¥</span><span class="label">Sponsor</span></span></div>
+        <p class="note">Site focus ring: 2px blue, 4px offset.</p>
+      </div>
+      <div class="cell">
+        <p class="label"><b>05 Phone</b>≤ 767px</p>
+        <div class="demo"><span class="sponsor-btn is-phone"><span class="mark" aria-hidden="true">¥</span><span class="label">Sponsor</span></span></div>
+        <p class="note">26×26 key; label hidden; aria-label keeps the name.</p>
+      </div>
+      <div class="cell">
+        <p class="label"><b>Spacing</b>In the bar</p>
+        <div class="demo" style="gap:8px; align-items:center;">
+          <span class="sponsor-btn is-phone"><span class="mark" aria-hidden="true">¥</span><span class="label">Sponsor</span></span>
+          <span class="lang" style="font-family:var(--mono); font-size:13px; letter-spacing:.04em; display:flex; gap:6px;"><a href="#" aria-current="page" style="border-bottom:1px solid var(--ink); padding-bottom:2px;">EN</a><span>/</span><a href="#">中</a></span>
+        </div>
+        <p class="note">Sits left of the language switch, 7px gap on phone.</p>
+      </div>
+      <div class="cell" style="grid-column:span 2;">
+        <p class="label"><b>Why this shape</b>It reads as a small stamp, not a sale</p>
+        <p class="note" style="font-size:14px;">The site has no cards, no pills, no icon tiles. A one-line key with a ¥ mark is the smallest thing that still looks pressable. It borrows the same 1px rule and mono label as Fig. numbers and the stamp sheet.</p>
+      </div>
+    </section>
+
+    <footer class="foot mono">
+      <span>Haoo Blog · Sponsor</span>
+      <p class="note">The key is shared by all three directions; only the page below it changes.</p>
+    </footer>
+  </main>
+</body>
+</html>

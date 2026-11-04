@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "project": "Haoo Blog — Sponsor key",
+  "brief": "把赞助入口从顶栏方键降级到角落：五种做法，都放在同一篇文章页里看。重点不是装饰，而是它出现的位置、什么时候被看到、会不会抢正文。",
+  "round": "按钮位置 · 2026-11-02",
+  "lang": "zh",
+  "nativeViewport": "1440x900",
+  "candidates": [
+    {
+      "id": "00",
+      "name": "00 现在的方键",
+      "concept": "顶栏右侧的 ¥ Sponsor 方键，1px 墨框；最显眼，也最容易抢戏。",
+      "typography": "IBM Plex Mono 11px · 1px ink key",
+      "traits": [
+        "1px 墨框",
+        "顶栏右侧",
+        "反白",
+        "最抢戏"
+      ],
+      "palette": [
+        "#EFEEEA",
+        "#121212",
+        "#5E5E5A",
+        "#2E6FA8"
+      ],
+      "source": "00-current.html",
+      "baseline": true
+    },
+    {
+      "id": "01",
+      "name": "01 顶栏文字链",
+      "concept": "只留 Sponsor 文字，放在时钟右边的最右上角；没有框，悬停才出现下划线。",
+      "typography": "IBM Plex Mono 11px",
+      "traits": [
+        "无框",
+        "最右上角",
+        "11px mono",
+        "最轻的常驻入口"
+      ],
+      "palette": [
+        "#EFEEEA",
+        "#121212",
+        "#5E5E5A",
+        "#2E6FA8"
+      ],
+      "source": "01-top-text.html"
+    },
+    {
+      "id": "02",
+      "name": "02 右边缘书签",
+      "concept": "固定在视口右边缘的竖排 Sponsor，像书页里夹出来的一角；悬停滑出 4px。",
+      "typography": "IBM Plex Mono 10px · vertical",
+      "traits": [
+        "fixed",
+        "右边缘",
+        "竖排",
+        "悬停滑出"
+      ],
+      "palette": [
+        "#EFEEEA",
+        "#121212",
+        "#5E5E5A",
+        "#2E6FA8"
+      ],
+      "source": "02-edge-tab.html"
+    },
+    {
+      "id": "03",
+      "name": "03 右下角 ¥",
+      "concept": "固定在右下角、页脚上方，只露一个 ¥；悬停反白，不占正文。",
+      "typography": "Literata 15px ¥ · 30×30",
+      "traits": [
+        "fixed",
+        "右下角",
+        "30×30",
+        "不占正文"
+      ],
+      "palette": [
+        "#EFEEEA",
+        "#121212",
+        "#5E5E5A",
+        "#2E6FA8"
+      ],
+      "source": "03-corner-tab.html"
+    },
+    {
+      "id": "04",
+      "name": "04 页脚角落",
+      "concept": "和 Back to top 同一行，只有读到页脚才看到；最不打扰，但入口最晚。",
+      "typography": "IBM Plex Mono 11px",
+      "traits": [
+        "页脚",
+        "文字链",
+        "最不打扰",
+        "读到末尾才看到"
+      ],
+      "palette": [
+        "#EFEEEA",
+        "#121212",
+        "#5E5E5A",
+        "#2E6FA8"
+      ],
+      "source": "04-footer-link.html"
+    }
+  ]
+}

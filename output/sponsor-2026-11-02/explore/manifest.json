@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "project": "Haoo Blog — Sponsor",
+  "brief": "给个人博客加一个很小的赞助入口，以及一页安静的赞助页。只使用一张微信赞赏码，没有支付后端。三个方向都留在纸/墨/墨水屏的既有语言里，差别在结构：二维码分别成为一条脚注、一张小票、一台终端。",
+  "round": "第一轮 · 2026-11-02",
+  "lang": "zh",
+  "nativeViewport": "1440x900",
+  "candidates": [
+    {
+      "id": "01",
+      "name": "01 脚注",
+      "concept": "每篇文章都交代来源。这一次，读者可以成为来源。",
+      "typography": "Literata 88px display · Instrument Sans 18px letter · IBM Plex Mono 12px citation",
+      "traits": [
+        "书末脚注",
+        "通栏大字 + 底部注",
+        "二维码是引文图版",
+        "最安静"
+      ],
+      "palette": [
+        "#EFEEEA",
+        "#121212",
+        "#5E5E5A",
+        "#2E6FA8"
+      ],
+      "source": "01-footnote.html"
+    },
+    {
+      "id": "02",
+      "name": "02 小票",
+      "concept": "赞助被记成一张从书桌打印出来的小票，二维码是盖在上面的印。",
+      "typography": "Literata 96px · IBM Plex Mono 11px ledger · Instrument Sans 18px",
+      "traits": [
+        "窄栏小票",
+        "虚线 + 点线",
+        "二维码印在纸上",
+        "邮戳在页边"
+      ],
+      "palette": [
+        "#EFEEEA",
+        "#121212",
+        "#5E5E5A",
+        "#2E6FA8"
+      ],
+      "source": "02-receipt.html"
+    },
+    {
+      "id": "03",
+      "name": "03 终端",
+      "concept": "赞助页是书桌上的另一台墨水屏：二维码是它的扫描窗。",
+      "typography": "Literata 92px · IBM Plex Mono 10px status · Instrument Sans 17px",
+      "traits": [
+        "画面即界面",
+        "墨水屏终端",
+        "扫描窗 + 扫描线",
+        "最像设备"
+      ],
+      "palette": [
+        "#EFEEEA",
+        "#121212",
+        "#5E5E5A",
+        "#2E6FA8",
+        "#DCDBD6"
+      ],
+      "source": "03-terminal.html"
+    }
+  ]
+}

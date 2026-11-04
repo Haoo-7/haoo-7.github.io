@@ -1,0 +1,33 @@
+[
+  {
+    "file": "stitch.png",
+    "width": 1344,
+    "height": 336,
+    "columns": 2,
+    "items": [
+      {
+        "naturalWidth": 1400,
+        "naturalHeight": 560,
+        "width": 640,
+        "height": 256,
+        "labelHeight": 32,
+        "x": 24,
+        "y": 24,
+        "label": "修复前：y / g 被遮罩切掉",
+        "labelY": 288
+      },
+      {
+        "naturalWidth": 1400,
+        "naturalHeight": 560,
+        "width": 640,
+        "height": 256,
+        "labelHeight": 32,
+        "x": 680,
+        "y": 24,
+        "label": "修复后：完整 descender",
+        "labelY": 288
+      }
+    ],
+    "issues": []
+  }
+]

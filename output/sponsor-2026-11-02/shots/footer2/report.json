@@ -1,0 +1,169 @@
+[
+  {
+    "file": "sponsor-1440x900.png",
+    "target": "http://localhost:4322/zh/sponsor/",
+    "name": "sponsor",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "animationWaitMs": 209,
+    "issues": [],
+    "lint": []
+  },
+  {
+    "file": "sponsor-390x844.png",
+    "target": "http://localhost:4322/zh/sponsor/",
+    "name": "sponsor",
+    "state": null,
+    "size": "390x844",
+    "zoom": 1,
+    "animationWaitMs": 225,
+    "issues": [],
+    "lint": []
+  },
+  {
+    "file": "page-1440x900.png",
+    "target": "http://localhost:4322/",
+    "name": "page",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "contrastLow",
+        "label": "文字对比度不达标（正文低于 3:1，大字低于 2.5:1）",
+        "count": 2,
+        "examples": [
+          "p.lede「Small tools for problems」（2.16:1）",
+          "span「Tinkering with software 」（1.83:1）"
+        ]
+      },
+      {
+        "rule": "tightLeading",
+        "label": "多行正文行高过紧",
+        "count": 1,
+        "examples": [
+          "span「Playing with AI. Vibe co」（1.12）"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "page-390x844.png",
+    "target": "http://localhost:4322/",
+    "name": "page",
+    "state": null,
+    "size": "390x844",
+    "zoom": 1,
+    "animationWaitMs": 1,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "contrastLow",
+        "label": "文字对比度不达标（正文低于 3:1，大字低于 2.5:1）",
+        "count": 4,
+        "examples": [
+          "span.meta.mono「2026-03 · ESSAY · SSPAI,」（2.29:1）",
+          "span.meta.mono「2026-01 · REVIEW · SSPAI」（1.45:1）",
+          "a.t「Kindle Paperwhite 3: why」（1.81:1）"
+        ]
+      },
+      {
+        "rule": "tightLeading",
+        "label": "多行正文行高过紧",
+        "count": 2,
+        "examples": [
+          "span「Playing with AI. Vibe co」（1.12）",
+          "span.egg.mono「WORTH A MENTION: TOP 3 I」（1.12）"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "sheet.png",
+    "width": 2656,
+    "height": 340,
+    "columns": 4,
+    "items": [
+      {
+        "naturalWidth": 1440,
+        "naturalHeight": 121,
+        "scale": 1,
+        "renderScale": 0.4444444444444444,
+        "sourceCrop": {
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 121
+        },
+        "width": 640,
+        "height": 54,
+        "labelHeight": 32,
+        "x": 24,
+        "y": 24,
+        "label": "sponsor · 1440x900",
+        "labelY": 86
+      },
+      {
+        "naturalWidth": 390,
+        "naturalHeight": 152,
+        "scale": 1,
+        "renderScale": 1,
+        "sourceCrop": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 152
+        },
+        "width": 390,
+        "height": 152,
+        "labelHeight": 32,
+        "x": 805,
+        "y": 24,
+        "label": "sponsor · 390x844",
+        "labelY": 184
+      },
+      {
+        "naturalWidth": 1440,
+        "naturalHeight": 241,
+        "scale": 1,
+        "renderScale": 0.4444444444444444,
+        "sourceCrop": {
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 241
+        },
+        "width": 640,
+        "height": 107,
+        "labelHeight": 32,
+        "x": 1336,
+        "y": 24,
+        "label": "page · 1440x900",
+        "labelY": 139
+      },
+      {
+        "naturalWidth": 390,
+        "naturalHeight": 260,
+        "scale": 1,
+        "renderScale": 1,
+        "sourceCrop": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 260
+        },
+        "width": 390,
+        "height": 260,
+        "labelHeight": 32,
+        "x": 2117,
+        "y": 24,
+        "label": "page · 390x844",
+        "labelY": 292
+      }
+    ],
+    "issues": []
+  }
+]

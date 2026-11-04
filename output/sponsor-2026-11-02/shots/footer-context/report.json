@@ -1,0 +1,168 @@
+[
+  {
+    "file": "page-1440x900.png",
+    "target": "http://localhost:4322/",
+    "name": "page",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "numbered",
+        "label": "标题上方的编号标签",
+        "count": 4,
+        "examples": [
+          "span.n.mono「01 · OBSIDIAN PLUGIN」",
+          "span.n.mono「02 · AGENT SKILL」",
+          "span.n.mono「03 · AGENT WORKFLOW」"
+        ]
+      },
+      {
+        "rule": "tightLeading",
+        "label": "多行正文行高过紧",
+        "count": 1,
+        "examples": [
+          "span「Playing with AI. Vibe co」（1.12）"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "page-390x844.png",
+    "target": "http://localhost:4322/",
+    "name": "page",
+    "state": null,
+    "size": "390x844",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "numbered",
+        "label": "标题上方的编号标签",
+        "count": 4,
+        "examples": [
+          "span.n.mono「01 · OBSIDIAN PLUGIN」",
+          "span.n.mono「02 · AGENT SKILL」",
+          "span.n.mono「03 · AGENT WORKFLOW」"
+        ]
+      },
+      {
+        "rule": "tightLeading",
+        "label": "多行正文行高过紧",
+        "count": 2,
+        "examples": [
+          "span「Playing with AI. Vibe co」（1.12）",
+          "span.egg.mono「WORTH A MENTION: TOP 3 I」（1.12）"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "ai-assisted-learning-1440x900.png",
+    "target": "http://localhost:4322/writing/ai-assisted-learning/",
+    "name": "ai-assisted-learning",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "englishLabel",
+        "label": "中文界面里的英文大写标签",
+        "count": 9,
+        "examples": [
+          "a.skip.mono「SKIP TO CONTENT」",
+          "div.clock「GUANGZHOU 13:15 UTC+8」",
+          "a.back.mono「← ALL WRITING」"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "ai-assisted-learning-390x844.png",
+    "target": "http://localhost:4322/writing/ai-assisted-learning/",
+    "name": "ai-assisted-learning",
+    "state": null,
+    "size": "390x844",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "headingSpacing",
+        "label": "标题离上文比离下文还近",
+        "count": 1,
+        "examples": [
+          "h2#注释「注释」（上 64px，下 72px）"
+        ]
+      },
+      {
+        "rule": "englishLabel",
+        "label": "中文界面里的英文大写标签",
+        "count": 8,
+        "examples": [
+          "a.skip.mono「SKIP TO CONTENT」",
+          "a.back.mono「← ALL WRITING」",
+          "span「31 MIN READ」"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "sheet.png",
+    "width": 2656,
+    "height": 924,
+    "columns": 4,
+    "items": [
+      {
+        "naturalWidth": 1440,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 400,
+        "labelHeight": 32,
+        "x": 24,
+        "y": 24,
+        "label": "page · 1440x900",
+        "labelY": 432
+      },
+      {
+        "naturalWidth": 390,
+        "naturalHeight": 844,
+        "width": 390,
+        "height": 844,
+        "labelHeight": 32,
+        "x": 805,
+        "y": 24,
+        "label": "page · 390x844",
+        "labelY": 876
+      },
+      {
+        "naturalWidth": 1440,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 400,
+        "labelHeight": 32,
+        "x": 1336,
+        "y": 24,
+        "label": "ai-assisted-learning · 1440x900",
+        "labelY": 432
+      },
+      {
+        "naturalWidth": 390,
+        "naturalHeight": 844,
+        "width": 390,
+        "height": 844,
+        "labelHeight": 32,
+        "x": 2117,
+        "y": 24,
+        "label": "ai-assisted-learning · 390x844",
+        "labelY": 876
+      }
+    ],
+    "issues": []
+  }
+]

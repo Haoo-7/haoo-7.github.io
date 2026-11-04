@@ -1,0 +1,99 @@
+[
+  {
+    "file": "sponsor-1440x900.png",
+    "target": "http://localhost:4322/sponsor/",
+    "name": "sponsor",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "animationWaitMs": 22,
+    "issues": [],
+    "lint": []
+  },
+  {
+    "file": "sponsor-390x844.png",
+    "target": "http://localhost:4322/sponsor/",
+    "name": "sponsor",
+    "state": null,
+    "size": "390x844",
+    "zoom": 1,
+    "animationWaitMs": 27,
+    "issues": [],
+    "lint": []
+  },
+  {
+    "file": "sponsor-1440x900-2.png",
+    "target": "http://localhost:4322/zh/sponsor/",
+    "name": "sponsor",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "animationWaitMs": 10,
+    "issues": [],
+    "lint": []
+  },
+  {
+    "file": "sponsor-390x844-2.png",
+    "target": "http://localhost:4322/zh/sponsor/",
+    "name": "sponsor",
+    "state": null,
+    "size": "390x844",
+    "zoom": 1,
+    "animationWaitMs": 16,
+    "issues": [],
+    "lint": []
+  },
+  {
+    "file": "sheet.png",
+    "width": 2656,
+    "height": 924,
+    "columns": 4,
+    "items": [
+      {
+        "naturalWidth": 1440,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 400,
+        "labelHeight": 32,
+        "x": 24,
+        "y": 24,
+        "label": "sponsor · 1440x900",
+        "labelY": 432
+      },
+      {
+        "naturalWidth": 390,
+        "naturalHeight": 844,
+        "width": 390,
+        "height": 844,
+        "labelHeight": 32,
+        "x": 805,
+        "y": 24,
+        "label": "sponsor · 390x844",
+        "labelY": 876
+      },
+      {
+        "naturalWidth": 1440,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 400,
+        "labelHeight": 32,
+        "x": 1336,
+        "y": 24,
+        "label": "sponsor · 1440x900",
+        "labelY": 432
+      },
+      {
+        "naturalWidth": 390,
+        "naturalHeight": 844,
+        "width": 390,
+        "height": 844,
+        "labelHeight": 32,
+        "x": 2117,
+        "y": 24,
+        "label": "sponsor · 390x844",
+        "labelY": 876
+      }
+    ],
+    "issues": []
+  }
+]

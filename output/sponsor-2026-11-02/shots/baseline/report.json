@@ -1,0 +1,168 @@
+[
+  {
+    "file": "page-1440x900.png",
+    "target": "http://localhost:4321/",
+    "name": "page",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "animationWaitMs": 183,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "numbered",
+        "label": "标题上方的编号标签",
+        "count": 4,
+        "examples": [
+          "span.n.mono「01 · OBSIDIAN PLUGIN」",
+          "span.n.mono「02 · AGENT SKILL」",
+          "span.n.mono「03 · AGENT WORKFLOW」"
+        ]
+      },
+      {
+        "rule": "tightLeading",
+        "label": "多行正文行高过紧",
+        "count": 1,
+        "examples": [
+          "span「Playing with AI. Vibe co」（1.12）"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "page-390x844.png",
+    "target": "http://localhost:4321/",
+    "name": "page",
+    "state": null,
+    "size": "390x844",
+    "zoom": 1,
+    "animationWaitMs": 234,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "numbered",
+        "label": "标题上方的编号标签",
+        "count": 4,
+        "examples": [
+          "span.n.mono「01 · OBSIDIAN PLUGIN」",
+          "span.n.mono「02 · AGENT SKILL」",
+          "span.n.mono「03 · AGENT WORKFLOW」"
+        ]
+      },
+      {
+        "rule": "contrastLow",
+        "label": "文字对比度不达标（正文低于 4.5:1，大字低于 3:1）",
+        "count": 1,
+        "examples": [
+          "div.makes「MAKES PROJECTS ESSAYS RE」（3.79:1）"
+        ]
+      },
+      {
+        "rule": "tightLeading",
+        "label": "多行正文行高过紧",
+        "count": 2,
+        "examples": [
+          "span「Playing with AI. Vibe co」（1.12）",
+          "span.egg.mono「WORTH A MENTION: TOP 3 I」（1.12）"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "about-1440x900.png",
+    "target": "http://localhost:4321/about/",
+    "name": "about",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "eyebrow",
+        "label": "标题上方的眉标",
+        "count": 4,
+        "examples": [
+          "p.kick.mono「ABOUT」",
+          "p.ch-n.mono「01LIFE」",
+          "p.ch-n.mono「02TECH」"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "about-390x844.png",
+    "target": "http://localhost:4321/about/",
+    "name": "about",
+    "state": null,
+    "size": "390x844",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "eyebrow",
+        "label": "标题上方的眉标",
+        "count": 4,
+        "examples": [
+          "p.kick.mono「ABOUT」",
+          "p.ch-n.mono「01LIFE」",
+          "p.ch-n.mono「02TECH」"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "sheet.png",
+    "width": 2656,
+    "height": 924,
+    "columns": 4,
+    "items": [
+      {
+        "naturalWidth": 1440,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 400,
+        "labelHeight": 32,
+        "x": 24,
+        "y": 24,
+        "label": "page · 1440x900",
+        "labelY": 432
+      },
+      {
+        "naturalWidth": 390,
+        "naturalHeight": 844,
+        "width": 390,
+        "height": 844,
+        "labelHeight": 32,
+        "x": 805,
+        "y": 24,
+        "label": "page · 390x844",
+        "labelY": 876
+      },
+      {
+        "naturalWidth": 1440,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 400,
+        "labelHeight": 32,
+        "x": 1336,
+        "y": 24,
+        "label": "about · 1440x900",
+        "labelY": 432
+      },
+      {
+        "naturalWidth": 390,
+        "naturalHeight": 844,
+        "width": 390,
+        "height": 844,
+        "labelHeight": 32,
+        "x": 2117,
+        "y": 24,
+        "label": "about · 390x844",
+        "labelY": 876
+      }
+    ],
+    "issues": []
+  }
+]

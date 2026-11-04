@@ -54,12 +54,10 @@
 .fn-plate:hover .fn-crop.bl, .fn-plate:focus-within .fn-crop.bl { transform: translate(-3px, 3px); }
 .fn-plate:hover .fn-crop.br, .fn-plate:focus-within .fn-crop.br { transform: translate(3px, 3px); }
 .fn-plate figcaption { margin-top: 9px; display: flex; justify-content: space-between; gap: 12px; color: var(--ink-2); font-size: 11px; line-height: 1.4; }
-.fn-scan { margin-top: 9px; font-size: 11px; line-height: 1.5; color: var(--ink); }
 
 :lang(zh) .fn-lede { font-size: 17px; line-height: 1.75; letter-spacing: 0; text-wrap: pretty; }
 .fn-source .keep, .fn-lede .keep { white-space: nowrap; }
 :lang(zh) .fn-source { letter-spacing: 0; }
-:lang(zh) .fn-scan { font-size: 12px; letter-spacing: 0; }
 :lang(zh) .fn-alt { font-size: 12px; letter-spacing: 0; }
 :lang(zh) .fn-thanks { font-style: normal; letter-spacing: 0; }
 
@@ -82,9 +80,7 @@
   .fn-thanks { margin-top: 14px; font-size: 18px; }
   .fn-plate { width: var(--qr); justify-self: start; order: -1; }
   .fn-plate figcaption { font-size: 10px; }
-  .fn-scan { font-size: 11px; }
   :lang(zh) .fn-lede { font-size: 15.5px; line-height: 1.75; }
-  :lang(zh) .fn-scan { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fn-title .line > span, .fn-note { animation: none; }

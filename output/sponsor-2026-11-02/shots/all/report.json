@@ -1,0 +1,161 @@
+[
+  {
+    "file": "01-1440x900.png",
+    "target": "/Users/haoo/Documents/Haoo-blog/output/sponsor-2026-11-02/explore/01-footnote.html",
+    "name": "01 脚注",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": []
+  },
+  {
+    "file": "01-390x844.png",
+    "target": "/Users/haoo/Documents/Haoo-blog/output/sponsor-2026-11-02/explore/01-footnote.html",
+    "name": "01 脚注",
+    "state": null,
+    "size": "390x844",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": []
+  },
+  {
+    "file": "02-1440x900.png",
+    "target": "/Users/haoo/Documents/Haoo-blog/output/sponsor-2026-11-02/explore/02-receipt.html",
+    "name": "02 小票",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": []
+  },
+  {
+    "file": "02-390x844.png",
+    "target": "/Users/haoo/Documents/Haoo-blog/output/sponsor-2026-11-02/explore/02-receipt.html",
+    "name": "02 小票",
+    "state": null,
+    "size": "390x844",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": []
+  },
+  {
+    "file": "03-1440x900.png",
+    "target": "/Users/haoo/Documents/Haoo-blog/output/sponsor-2026-11-02/explore/03-terminal.html",
+    "name": "03 终端",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "animationWaitMs": 560,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "eyebrow",
+        "label": "标题上方的眉标",
+        "count": 1,
+        "examples": [
+          "p.t-kicker.mono「FIG. 09 — SUPPORT」"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "03-390x844.png",
+    "target": "/Users/haoo/Documents/Haoo-blog/output/sponsor-2026-11-02/explore/03-terminal.html",
+    "name": "03 终端",
+    "state": null,
+    "size": "390x844",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "eyebrow",
+        "label": "标题上方的眉标",
+        "count": 1,
+        "examples": [
+          "p.t-kicker.mono「FIG. 09 — SUPPORT」"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "sheet.png",
+    "width": 3968,
+    "height": 924,
+    "columns": 6,
+    "items": [
+      {
+        "naturalWidth": 1440,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 400,
+        "labelHeight": 32,
+        "x": 24,
+        "y": 24,
+        "label": "01 脚注 · 1440x900",
+        "labelY": 432
+      },
+      {
+        "naturalWidth": 390,
+        "naturalHeight": 844,
+        "width": 390,
+        "height": 844,
+        "labelHeight": 32,
+        "x": 805,
+        "y": 24,
+        "label": "01 脚注 · 390x844",
+        "labelY": 876
+      },
+      {
+        "naturalWidth": 1440,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 400,
+        "labelHeight": 32,
+        "x": 1336,
+        "y": 24,
+        "label": "02 小票 · 1440x900",
+        "labelY": 432
+      },
+      {
+        "naturalWidth": 390,
+        "naturalHeight": 844,
+        "width": 390,
+        "height": 844,
+        "labelHeight": 32,
+        "x": 2117,
+        "y": 24,
+        "label": "02 小票 · 390x844",
+        "labelY": 876
+      },
+      {
+        "naturalWidth": 1440,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 400,
+        "labelHeight": 32,
+        "x": 2648,
+        "y": 24,
+        "label": "03 终端 · 1440x900",
+        "labelY": 432
+      },
+      {
+        "naturalWidth": 390,
+        "naturalHeight": 844,
+        "width": 390,
+        "height": 844,
+        "labelHeight": 32,
+        "x": 3429,
+        "y": 24,
+        "label": "03 终端 · 390x844",
+        "labelY": 876
+      }
+    ],
+    "issues": []
+  }
+]

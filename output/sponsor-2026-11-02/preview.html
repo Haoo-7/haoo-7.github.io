@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sponsor — 验收预览</title>
+<style>
+  :root { --paper: #EFEEEA; --ink: #121212; --ink-2: #5E5E5A; --rule: #C9C8C3; --blue: #2E6FA8; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--paper); }
+  body { background: var(--paper); color: var(--ink); font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  .mono { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+  code { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: .9em; letter-spacing: .01em; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 48px 40px 72px; }
+  .top { display: flex; justify-content: space-between; gap: 24px; align-items: baseline; border-bottom: 1px solid var(--rule); padding-bottom: 18px; }
+  .top h1 { font-weight: 400; font-size: 42px; letter-spacing: -.03em; }
+  .top h1 em { font-style: italic; font-weight: 400; }
+  .top p { color: var(--ink-2); text-align: right; line-height: 1.8; }
+  .links { display: flex; flex-wrap: wrap; gap: 12px 22px; margin-top: 22px; }
+  .links a { color: var(--blue); border-bottom: 1px solid var(--blue); padding-bottom: 2px; }
+  .links a:hover { border-bottom-width: 2px; padding-bottom: 1px; }
+  .note { margin-top: 22px; color: var(--ink-2); font-family: -apple-system, "PingFang SC", sans-serif; font-size: 14px; line-height: 1.7; max-width: 820px; }
+  .previews { display: grid; gap: 36px; margin-top: 36px; }
+  .phones { display: grid; grid-template-columns: repeat(2, minmax(0, 390px)); justify-content: center; gap: 32px; align-items: start; }
+  .phones .shot { width: 100%; }
+  .shot { border: 1px solid var(--ink); background: #fff; overflow: hidden; }
+  .shot-label { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--rule); color: var(--ink-2); }
+  .shot-label b { color: var(--ink); font-weight: 500; }
+  .shot img { display: block; width: 100%; height: auto; }
+  .open { display: inline-block; margin-top: 10px; color: var(--blue); border-bottom: 1px solid var(--blue); padding-bottom: 2px; font-family: -apple-system, "PingFang SC", sans-serif; font-size: 13px; }
+  .open:hover { border-bottom-width: 2px; padding-bottom: 1px; }
+  .evidence { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 48px; border-top: 1px solid var(--ink); padding-top: 26px; }
+  .evidence figure { min-width: 0; }
+  .evidence img { display: block; width: 100%; border: 1px solid var(--rule); background: #fff; }
+  figcaption { margin-top: 10px; color: var(--ink-2); font-family: -apple-system, "PingFang SC", sans-serif; font-size: 13px; line-height: 1.6; }
+  .checks { margin-top: 48px; border-top: 1px solid var(--ink); padding-top: 26px; }
+  .checks h2 { font-weight: 400; font-size: 26px; letter-spacing: -.02em; }
+  .checks ul { list-style: none; margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; }
+  .checks li { font-family: -apple-system, "PingFang SC", sans-serif; font-size: 14px; line-height: 1.6; color: var(--ink-2); padding: 12px 0; border-top: 1px solid var(--rule); }
+  .checks li b { color: var(--ink); font-weight: 500; }
+  .foot { margin-top: 44px; border-top: 1px solid var(--rule); padding-top: 16px; color: var(--ink-2); display: flex; justify-content: space-between; gap: 20px; }
+  @media (max-width: 900px) {
+    .wrap { padding: 32px 20px 48px; }
+    .top { display: block; }
+    .top h1 { font-size: 32px; }
+    .top p { text-align: left; margin-top: 10px; }
+    .phones { grid-template-columns: 1fr; }
+    .phones .shot { max-width: 390px; margin-inline: auto; }
+    .evidence, .checks ul { grid-template-columns: 1fr; }
+    .foot { display: block; }
+    .foot span { display: block; margin-top: 4px; }
+  }
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="top mono">
+      <h1>Sponsor <em>preview.</em></h1>
+      <p>Desktop 1440 × 900<br>Phone 390 × 844<br>按实际页面验收</p>
+    </header>
+
+    <nav class="links mono">
+      <a href="http://localhost:4322/sponsor/" target="_blank" rel="noopener">Open EN /sponsor/</a>
+      <a href="http://localhost:4322/zh/sponsor/" target="_blank" rel="noopener">Open 中文 /zh/sponsor/</a>
+      <a href="http://localhost:4322/" target="_blank" rel="noopener">Home · footer</a>
+      <a href="http://localhost:4322/writing/ai-assisted-learning/" target="_blank" rel="noopener">Article · footer</a>
+      <a href="http://localhost:4321/sponsor/" target="_blank" rel="noopener">Dev 4321</a>
+    </nav>
+    <p class="note">下面是构建后的实际页面截图（4322）。截图只看静态；要看可交互的页面、滚动页脚，点上面的 Open 链接。</p>
+
+    <section class="previews" aria-label="Screenshots">
+      <div class="desktop-shot">
+        <div class="shot">
+          <div class="shot-label mono"><span><b>Desktop</b> · /sponsor/</span><span>1440 × 900</span></div>
+          <img src="shots/final2-en/page-1440x900.png" alt="Desktop sponsor page">
+        </div>
+        <a class="open" href="http://localhost:4322/sponsor/" target="_blank" rel="noopener">Open full desktop page →</a>
+      </div>
+
+      <div class="phones">
+        <div>
+          <div class="shot">
+            <div class="shot-label mono"><span><b>Phone</b> · EN</span><span>390 × 844</span></div>
+            <img src="shots/final2-en/page-390x844.png" alt="Phone English sponsor page">
+          </div>
+          <a class="open" href="http://localhost:4322/sponsor/" target="_blank" rel="noopener">Open phone EN →</a>
+        </div>
+        <div>
+          <div class="shot">
+            <div class="shot-label mono"><span><b>Phone</b> · 中文</span><span>390 × 844</span></div>
+            <img src="shots/final2-zh/page-390x844.png" alt="Phone Chinese sponsor page">
+          </div>
+          <a class="open" href="http://localhost:4322/zh/sponsor/" target="_blank" rel="noopener">Open phone 中文 →</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="evidence" aria-label="Evidence">
+      <figure>
+        <img src="shots/title-fix/stitch.png" alt="标题 y 和 g 修复前后">
+        <figcaption>标题修复：行遮罩从 .08em 放到 .24em，行高 .98 → 1.08；<code>Everything</code> 的 y/g 不再被切。</figcaption>
+      </figure>
+      <figure>
+        <img src="shots/footer2/sponsor-detail.png" alt="页脚 Sponsor">
+        <figcaption>页脚右端：<code>Sponsor</code> 在 <code>Back to top</code> 左边；两条链接同一基线；当前页带下划线。首页在猫尾前。</figcaption>
+      </figure>
+    </section>
+
+    <section class="checks">
+      <h2>验收点</h2>
+      <ul>
+        <li><b>标题</b>：<code>Everything</code> 的 y 和 g 完整，不贴边、不切。</li>
+        <li><b>二维码</b>：微信赞赏码为主角；去色后对比度仍够扫；只留 <code>SCAN</code>，不再铺扫码说明。</li>
+        <li><b>来源列表</b>：WeChat 是 01；手机上二维码排在列表前。</li>
+        <li><b>页脚入口</b>：桌面在 Back to top 左边；手机在页脚；两条链接同一基线；当前页有下划线。</li>
+        <li><b>中文</b>：<code>如果帮到了你，可以给作者一些鼓励～</code>；<code>不想打赏？也可以给我留言。</code>；<code>广州</code> 不拆行。</li>
+        <li><b>构建</b>：<code>npx astro check</code> 0 error；<code>npm run build</code> 通过。</li>
+      </ul>
+    </section>
+
+    <footer class="foot mono">
+      <span>Haoo Blog · Sponsor acceptance</span>
+      <span>Build 4322 · Dev 4321 · Source in output/sponsor-2026-11-02/</span>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,341 @@
+[
+  {
+    "file": "00-current-1440x900.png",
+    "target": "/Users/haoo/Documents/Haoo-blog/output/sponsor-2026-11-02/explore/button/00-current.html",
+    "name": "00-current",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "englishLabel",
+        "label": "中文界面里的英文大写标签",
+        "count": 6,
+        "examples": [
+          "div.clock「GUANGZHOU 11:24 UTC+8」",
+          "a.back.mono「← ALL WRITING」",
+          "span「8 MIN READ」"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "00-current-390x844.png",
+    "target": "/Users/haoo/Documents/Haoo-blog/output/sponsor-2026-11-02/explore/button/00-current.html",
+    "name": "00-current",
+    "state": null,
+    "size": "390x844",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "englishLabel",
+        "label": "中文界面里的英文大写标签",
+        "count": 5,
+        "examples": [
+          "a.back.mono「← ALL WRITING」",
+          "span「8 MIN READ」",
+          "span「IN CHINESE」"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "01-top-text-1440x900.png",
+    "target": "/Users/haoo/Documents/Haoo-blog/output/sponsor-2026-11-02/explore/button/01-top-text.html",
+    "name": "01-top-text",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "englishLabel",
+        "label": "中文界面里的英文大写标签",
+        "count": 6,
+        "examples": [
+          "div.clock「GUANGZHOU 11:24 UTC+8」",
+          "a.back.mono「← ALL WRITING」",
+          "span「8 MIN READ」"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "01-top-text-390x844.png",
+    "target": "/Users/haoo/Documents/Haoo-blog/output/sponsor-2026-11-02/explore/button/01-top-text.html",
+    "name": "01-top-text",
+    "state": null,
+    "size": "390x844",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "englishLabel",
+        "label": "中文界面里的英文大写标签",
+        "count": 5,
+        "examples": [
+          "a.back.mono「← ALL WRITING」",
+          "span「8 MIN READ」",
+          "span「IN CHINESE」"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "02-edge-tab-1440x900.png",
+    "target": "/Users/haoo/Documents/Haoo-blog/output/sponsor-2026-11-02/explore/button/02-edge-tab.html",
+    "name": "02-edge-tab",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "englishLabel",
+        "label": "中文界面里的英文大写标签",
+        "count": 6,
+        "examples": [
+          "div.clock「GUANGZHOU 11:24 UTC+8」",
+          "a.back.mono「← ALL WRITING」",
+          "span「8 MIN READ」"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "02-edge-tab-390x844.png",
+    "target": "/Users/haoo/Documents/Haoo-blog/output/sponsor-2026-11-02/explore/button/02-edge-tab.html",
+    "name": "02-edge-tab",
+    "state": null,
+    "size": "390x844",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "englishLabel",
+        "label": "中文界面里的英文大写标签",
+        "count": 5,
+        "examples": [
+          "a.back.mono「← ALL WRITING」",
+          "span「8 MIN READ」",
+          "span「IN CHINESE」"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "03-corner-tab-1440x900.png",
+    "target": "/Users/haoo/Documents/Haoo-blog/output/sponsor-2026-11-02/explore/button/03-corner-tab.html",
+    "name": "03-corner-tab",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "englishLabel",
+        "label": "中文界面里的英文大写标签",
+        "count": 6,
+        "examples": [
+          "div.clock「GUANGZHOU 11:24 UTC+8」",
+          "a.back.mono「← ALL WRITING」",
+          "span「8 MIN READ」"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "03-corner-tab-390x844.png",
+    "target": "/Users/haoo/Documents/Haoo-blog/output/sponsor-2026-11-02/explore/button/03-corner-tab.html",
+    "name": "03-corner-tab",
+    "state": null,
+    "size": "390x844",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "englishLabel",
+        "label": "中文界面里的英文大写标签",
+        "count": 5,
+        "examples": [
+          "a.back.mono「← ALL WRITING」",
+          "span「8 MIN READ」",
+          "span「IN CHINESE」"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "04-footer-link-1440x900.png",
+    "target": "/Users/haoo/Documents/Haoo-blog/output/sponsor-2026-11-02/explore/button/04-footer-link.html",
+    "name": "04-footer-link",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "englishLabel",
+        "label": "中文界面里的英文大写标签",
+        "count": 6,
+        "examples": [
+          "div.clock「GUANGZHOU 11:24 UTC+8」",
+          "a.back.mono「← ALL WRITING」",
+          "span「8 MIN READ」"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "04-footer-link-390x844.png",
+    "target": "/Users/haoo/Documents/Haoo-blog/output/sponsor-2026-11-02/explore/button/04-footer-link.html",
+    "name": "04-footer-link",
+    "state": null,
+    "size": "390x844",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "englishLabel",
+        "label": "中文界面里的英文大写标签",
+        "count": 5,
+        "examples": [
+          "a.back.mono「← ALL WRITING」",
+          "span「8 MIN READ」",
+          "span「IN CHINESE」"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "sheet.png",
+    "width": 6592,
+    "height": 924,
+    "columns": 10,
+    "items": [
+      {
+        "naturalWidth": 1440,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 400,
+        "labelHeight": 32,
+        "x": 24,
+        "y": 24,
+        "label": "00-current · 1440x900",
+        "labelY": 432
+      },
+      {
+        "naturalWidth": 390,
+        "naturalHeight": 844,
+        "width": 390,
+        "height": 844,
+        "labelHeight": 32,
+        "x": 805,
+        "y": 24,
+        "label": "00-current · 390x844",
+        "labelY": 876
+      },
+      {
+        "naturalWidth": 1440,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 400,
+        "labelHeight": 32,
+        "x": 1336,
+        "y": 24,
+        "label": "01-top-text · 1440x900",
+        "labelY": 432
+      },
+      {
+        "naturalWidth": 390,
+        "naturalHeight": 844,
+        "width": 390,
+        "height": 844,
+        "labelHeight": 32,
+        "x": 2117,
+        "y": 24,
+        "label": "01-top-text · 390x844",
+        "labelY": 876
+      },
+      {
+        "naturalWidth": 1440,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 400,
+        "labelHeight": 32,
+        "x": 2648,
+        "y": 24,
+        "label": "02-edge-tab · 1440x900",
+        "labelY": 432
+      },
+      {
+        "naturalWidth": 390,
+        "naturalHeight": 844,
+        "width": 390,
+        "height": 844,
+        "labelHeight": 32,
+        "x": 3429,
+        "y": 24,
+        "label": "02-edge-tab · 390x844",
+        "labelY": 876
+      },
+      {
+        "naturalWidth": 1440,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 400,
+        "labelHeight": 32,
+        "x": 3960,
+        "y": 24,
+        "label": "03-corner-tab · 1440x900",
+        "labelY": 432
+      },
+      {
+        "naturalWidth": 390,
+        "naturalHeight": 844,
+        "width": 390,
+        "height": 844,
+        "labelHeight": 32,
+        "x": 4741,
+        "y": 24,
+        "label": "03-corner-tab · 390x844",
+        "labelY": 876
+      },
+      {
+        "naturalWidth": 1440,
+        "naturalHeight": 900,
+        "width": 640,
+        "height": 400,
+        "labelHeight": 32,
+        "x": 5272,
+        "y": 24,
+        "label": "04-footer-link · 1440x900",
+        "labelY": 432
+      },
+      {
+        "naturalWidth": 390,
+        "naturalHeight": 844,
+        "width": 390,
+        "height": 844,
+        "labelHeight": 32,
+        "x": 6053,
+        "y": 24,
+        "label": "04-footer-link · 390x844",
+        "labelY": 876
+      }
+    ],
+    "issues": []
+  }
+]

@@ -118,11 +118,9 @@ export const zh = {
 
   // 赞助页：Agent 先起的草稿，请按你的意思改。
   sponsor: {
-    lede: `这个站没有广告，没有付费墙，也不追踪你。如果它帮到了你，可以留一点<span class="keep">打赏</span>，多少都随你。`,
+    lede: `如果帮到了你，可以给作者一些鼓励～`,
     source: `Haoo. “Everything here has a source.” <span class="keep">广州</span>，2026。`,
-    alt: `不想打赏？告诉我什么帮到了你 →`,
-    scan: `在电脑上？打开手机微信扫一下。`,
-    scanPhone: `在手机上？长按二维码，在微信里识别或保存后再扫。`,
+    alt: `不想打赏？也可以给我留言。`,
     thanks: `谢谢读到这里的你。`,
   },
 

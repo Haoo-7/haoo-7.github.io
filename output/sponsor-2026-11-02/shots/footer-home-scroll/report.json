@@ -1,0 +1,72 @@
+[
+  {
+    "file": "page-1.png",
+    "state": null,
+    "size": "390x844",
+    "zoom": 1,
+    "group": "1",
+    "animationWaitMs": 251,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "numbered",
+        "label": "标题上方的编号标签",
+        "count": 4,
+        "examples": [
+          "span.n.mono「01 · OBSIDIAN PLUGIN」",
+          "span.n.mono「02 · AGENT SKILL」",
+          "span.n.mono「03 · AGENT WORKFLOW」"
+        ]
+      },
+      {
+        "rule": "contrastLow",
+        "label": "文字对比度不达标（正文低于 4.5:1，大字低于 3:1）",
+        "count": 7,
+        "examples": [
+          "p「A visual journal for Obs」（2.79:1）",
+          "span.n.mono「02 · AGENT SKILL」（1.89:1）",
+          "a「md2docx-historypaper-ski」（2.82:1）"
+        ]
+      },
+      {
+        "rule": "tightLeading",
+        "label": "多行正文行高过紧",
+        "count": 2,
+        "examples": [
+          "span「Playing with AI. Vibe co」（1.12）",
+          "span.egg.mono「WORTH A MENTION: TOP 3 I」（1.12）"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "page-2.png",
+    "state": null,
+    "size": "390x844",
+    "zoom": 1,
+    "group": "2",
+    "animationWaitMs": 4,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "numbered",
+        "label": "标题上方的编号标签",
+        "count": 4,
+        "examples": [
+          "span.n.mono「01 · OBSIDIAN PLUGIN」",
+          "span.n.mono「02 · AGENT SKILL」",
+          "span.n.mono「03 · AGENT WORKFLOW」"
+        ]
+      },
+      {
+        "rule": "tightLeading",
+        "label": "多行正文行高过紧",
+        "count": 2,
+        "examples": [
+          "span「Playing with AI. Vibe co」（1.12）",
+          "span.egg.mono「WORTH A MENTION: TOP 3 I」（1.12）"
+        ]
+      }
+    ]
+  }
+]
