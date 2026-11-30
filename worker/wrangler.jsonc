@@ -4,11 +4,14 @@
   "name": "haoo-blog-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-10-01",
+  "routes": [
+    { "pattern": "api.haoo.dpdns.org", "custom_domain": true }
+  ],
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "haoo-blog",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "cbeed814-f411-4f12-aef1-d5f197a4c3be",
       "migrations_dir": "migrations"
     }
   ],
