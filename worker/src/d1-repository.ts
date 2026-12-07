@@ -1,4 +1,4 @@
-import type { CreateCommentCommand, EngagementData, PublicComment, VisitorCommand } from './contracts/engagement';
+import type { CreateCommentCommand, EngagementData, ModerationStatus, PublicComment, VisitorCommand } from './contracts/engagement';
 import type { ApiRepository } from './index';
 import type {
   EmailCodeRecord,
@@ -6,7 +6,7 @@ import type {
   EmailVerificationRepository,
 } from './verification-handler';
 import { renderSafeMarkdown } from './verification';
-import type { AdminRepository, ModerationComment, ModerationStatus } from './admin-handler';
+import type { AdminRepository, ModerationCommand, ModerationComment } from './admin-handler';
 import {
   wechatVerificationLimits,
   type WechatChallengeRecord,
@@ -350,37 +350,27 @@ export class D1EngagementRepository implements ApiRepository, EmailVerificationR
     };
   }
 
-  async updateCommentStatus(id: number, status: Exclude<ModerationStatus, 'pending'>): Promise<ModerationComment | null> {
-    const row = await this.database.prepare(`
-      UPDATE comments SET status = ? WHERE id = ?
-      RETURNING id, slug, status, display_name, content, website, created_at
-    `).bind(status, id).first<AdminCommentRow>();
-    return row ? this.toModerationComment(row) : null;
-  }
-
-  async deleteComment(id: number): Promise<boolean> {
-    const result = await this.database.prepare('DELETE FROM comments WHERE id = ?').bind(id).run();
-    return (result.meta.changes ?? 0) > 0;
-  }
-
-  async recordAudit(input: {
-    commentId: number;
-    adminId: string;
-    action: 'approve' | 'reject' | 'delete';
-    previousStatus?: ModerationStatus;
-    nextStatus?: Exclude<ModerationStatus, 'pending'>;
-  }): Promise<void> {
-    await this.database.prepare(`
+  async moderateComment({ commentId, adminId, action, expectedStatus }: ModerationCommand) {
+    const targetStatus = { approve: 'approved', reject: 'rejected', delete: null } as const;
+    const nextStatus = targetStatus[action];
+    const predicate = 'id = ? AND (? IS NULL OR status = ?)';
+    const condition = [commentId, expectedStatus ?? null, expectedStatus ?? null];
+    // Capture the old status before modifying the same row in this D1 batch.
+    const audit = this.database.prepare(`
       INSERT INTO moderation_audit (
         comment_id, admin_id, action, previous_status, next_status
-      ) VALUES (?, ?, ?, ?, ?)
-    `).bind(
-      input.commentId,
-      input.adminId,
-      input.action,
-      input.previousStatus ?? null,
-      input.nextStatus ?? null,
-    ).run();
+      ) SELECT id, ?, ?, status, ? FROM comments WHERE ${predicate}
+    `).bind(adminId, action, nextStatus, ...condition);
+    const mutation = nextStatus === null
+      ? this.database.prepare(`DELETE FROM comments WHERE ${predicate} RETURNING id`).bind(...condition)
+      : this.database.prepare(`
+        UPDATE comments SET status = ? WHERE ${predicate}
+        RETURNING id, slug, status, display_name, content, website, created_at
+      `).bind(nextStatus, ...condition);
+    const [, result] = await this.database.batch<AdminCommentRow>([audit, mutation]);
+    const [row] = result.results;
+    if (!row) return null;
+    return nextStatus === null ? { deleted: true as const } : { comment: this.toModerationComment(row) };
   }
 
   private toModerationComment(row: AdminCommentRow): ModerationComment {

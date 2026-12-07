@@ -9,11 +9,13 @@ describe('authenticateAdmin', () => {
 
     await expect(authenticateAdmin(request, {
       environment: 'development',
+      localEnabled: true,
       localToken: 'local-secret',
     })).resolves.toMatchObject({ authenticated: true });
 
     await expect(authenticateAdmin(request, {
       environment: 'production',
+      localEnabled: true,
       localToken: 'local-secret',
     })).resolves.toMatchObject({ authenticated: false });
   });

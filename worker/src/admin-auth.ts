@@ -1,5 +1,6 @@
 export interface AdminAuthConfig {
   environment: 'development' | 'production';
+  localEnabled?: boolean;
   localToken?: string;
   teamDomain?: string;
   audience?: string;
@@ -27,9 +28,7 @@ interface AccessHeader {
 }
 
 function readBearerToken(request: Request): string | undefined {
-  const authorization = request.headers.get('Authorization');
-  if (authorization?.startsWith('Bearer ')) return authorization.slice(7).trim();
-  return request.headers.get('Cf-Access-Jwt-Assertion') ?? undefined;
+  return request.headers.get('Authorization')?.match(/^Bearer\s+(\S+)$/i)?.[1];
 }
 
 function decodeJson<T>(value: string): T | null {
@@ -54,14 +53,22 @@ function expectedIssuer(teamDomain: string): string {
   return teamDomain.startsWith('http') ? teamDomain.replace(/\/$/, '') : `https://${teamDomain}`;
 }
 
-export async function authenticateAdmin(request: Request, config: AdminAuthConfig): Promise<AdminAuthResult> {
-  const token = readBearerToken(request);
-  if (!token) return { authenticated: false };
+export function isLocalAdminMode(request: Request, config: AdminAuthConfig): boolean {
+  if (config.environment !== 'development' || !config.localEnabled || !config.localToken
+    || config.teamDomain !== undefined || config.audience !== undefined) return false;
+  const { hostname } = new URL(request.url);
+  return hostname === 'localhost' || hostname === '127.0.0.1';
+}
 
-  if (config.environment === 'development' && config.localToken && token === config.localToken) {
-    return { authenticated: true, subject: 'local-admin' };
+export async function authenticateAdmin(request: Request, config: AdminAuthConfig): Promise<AdminAuthResult> {
+  if (isLocalAdminMode(request, config)) {
+    return readBearerToken(request) === config.localToken
+      ? { authenticated: true, subject: 'local-admin' }
+      : { authenticated: false };
   }
   if (!config.teamDomain || !config.audience) return { authenticated: false };
+  const token = request.headers.get('Cf-Access-Jwt-Assertion') ?? readBearerToken(request);
+  if (!token) return { authenticated: false };
 
   const parts = token.split('.');
   if (parts.length !== 3) return { authenticated: false };
@@ -77,8 +84,8 @@ export async function authenticateAdmin(request: Request, config: AdminAuthConfi
   if (
     claims.iss !== expectedIssuer(config.teamDomain)
     || !audience.includes(config.audience)
-    || (claims.exp !== undefined && claims.exp <= now)
-    || (claims.nbf !== undefined && claims.nbf > now)
+    || typeof claims.exp !== 'number' || !Number.isFinite(claims.exp) || claims.exp <= now
+    || (claims.nbf !== undefined && (typeof claims.nbf !== 'number' || !Number.isFinite(claims.nbf) || claims.nbf > now))
   ) {
     return { authenticated: false };
   }

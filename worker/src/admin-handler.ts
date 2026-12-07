@@ -1,7 +1,4 @@
-import { renderSafeMarkdown } from './verification';
-
-export type ModerationStatus = 'approved' | 'pending' | 'rejected';
-export type ModerationAction = 'approve' | 'reject' | 'delete';
+import type { ModerateCommentInput, ModerationStatus } from './contracts/engagement';
 
 export interface ModerationComment {
   id: number;
@@ -13,21 +10,24 @@ export interface ModerationComment {
   createdAt: string;
 }
 
+export interface ModerationCommand extends ModerateCommentInput {
+  commentId: number;
+  adminId: string;
+}
+
+type ModerationChange = { comment: ModerationComment } | { deleted: true };
+
 export interface AdminRepository {
   listComments(input: { status: ModerationStatus; limit: number; cursor?: number }): Promise<{
     comments: ModerationComment[];
     nextCursor: string | null;
   }>;
-  updateCommentStatus(id: number, status: Exclude<ModerationStatus, 'pending'>): Promise<ModerationComment | null>;
-  deleteComment(id: number): Promise<boolean>;
-  recordAudit(input: {
-    commentId: number;
-    adminId: string;
-    action: ModerationAction;
-    previousStatus?: ModerationStatus;
-    nextStatus?: Exclude<ModerationStatus, 'pending'>;
-  }): Promise<void>;
+  moderateComment(input: ModerationCommand): Promise<ModerationChange | null>;
 }
+
+type ModerationResult =
+  | { success: true; data: ModerationChange }
+  | { success: false; error: { code: 'NOT_FOUND' | 'MODERATION_CONFLICT' | 'DATABASE_ERROR'; message: string; recoverable: boolean } };
 
 export class AdminModerationHandler {
   constructor(private readonly repository: AdminRepository) {}
@@ -36,58 +36,22 @@ export class AdminModerationHandler {
     return this.repository.listComments({ status, limit, cursor });
   }
 
-  async moderate(
-    commentId: number,
-    action: ModerationAction,
-    adminId: string,
-  ):
-    Promise<
-      | { success: true; data: { comment?: ModerationComment; deleted?: boolean } }
-      | { success: false; error: { code: 'NOT_FOUND' | 'DATABASE_ERROR'; message: string; recoverable: boolean } }
-    > {
+  async moderate(input: ModerationCommand): Promise<ModerationResult> {
     try {
-      if (action === 'delete') {
-        const deleted = await this.repository.deleteComment(commentId);
-        if (!deleted) return this.notFound();
-        await this.repository.recordAudit({ commentId, adminId, action });
-        return { success: true, data: { deleted: true } };
+      const result = await this.repository.moderateComment(input);
+      if (result) return { success: true, data: result };
+      if (input.expectedStatus !== undefined) {
+        return {
+          success: false,
+          error: { code: 'MODERATION_CONFLICT', message: '评论状态已变化或评论已删除，请点击 Refresh 刷新列表后再操作。', recoverable: true },
+        };
       }
-
-      const nextStatus = action === 'approve' ? 'approved' : 'rejected';
-      const comment = await this.repository.updateCommentStatus(commentId, nextStatus);
-      if (!comment) return this.notFound();
-      await this.repository.recordAudit({
-        commentId,
-        adminId,
-        action,
-        previousStatus: comment.status,
-        nextStatus,
-      });
-      return { success: true, data: { comment } };
+      return { success: false, error: { code: 'NOT_FOUND', message: '评论不存在。', recoverable: false } };
     } catch {
       return {
         success: false,
-        error: {
-          code: 'DATABASE_ERROR',
-          message: '审核操作暂时无法完成。',
-          recoverable: true,
-        },
+        error: { code: 'DATABASE_ERROR', message: '审核操作暂时无法完成。', recoverable: true },
       };
     }
-  }
-
-  static toModerationComment(input: Omit<ModerationComment, 'contentHtml'>): ModerationComment {
-    return { ...input, contentHtml: renderSafeMarkdown(input.content) };
-  }
-
-  private notFound() {
-    return {
-      success: false as const,
-      error: {
-        code: 'NOT_FOUND' as const,
-        message: '评论不存在。',
-        recoverable: false,
-      },
-    };
   }
 }

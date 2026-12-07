@@ -1,8 +1,9 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
+import { runInNewContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { D1EngagementRepository } from './d1-repository';
-import { handleApiRequest } from './index';
+import worker, { handleApiRequest } from './index';
 import { hmacSha256, sha256 } from './verification';
 import { WechatVerificationHandler } from './wechat-verification-handler';
 import { apiRequest, messageXml, postJson, SECRET, signedWechatUrl, VISITOR_ID, WECHAT_TOKEN } from './testing/fixtures';
@@ -18,7 +19,7 @@ function sqliteD1(sqlite) {
           const row = sqlite.prepare(sql).get(...values);
           return column ? row?.[column] ?? null : row ?? null;
         },
-        async all() { return { results: sqlite.prepare(sql).all(...values), success: true }; },
+        all() { return { results: sqlite.prepare(sql).all(...values), success: true }; },
         async run() {
           const result = sqlite.prepare(sql).run(...values);
           return { success: true, meta: { changes: Number(result.changes) } };
@@ -26,10 +27,10 @@ function sqliteD1(sqlite) {
       };
     },
     async batch(statements) {
-      sqlite.exec('BEGIN');
+      sqlite.exec('BEGIN IMMEDIATE');
       try {
-        const results = [];
-        for (const statement of statements) results.push(await statement.run());
+        // D1 batch serializes statements and returns rows from RETURNING.
+        const results = statements.map((statement) => statement.all());
         sqlite.exec('COMMIT');
         return results;
       } catch (error) {
@@ -38,6 +39,15 @@ function sqliteD1(sqlite) {
       }
     },
   };
+}
+
+function openDatabase() {
+  const sqlite = new DatabaseSync(':memory:');
+  const directory = new URL('../migrations/', import.meta.url);
+  for (const file of readdirSync(directory).filter((name) => name.endsWith('.sql')).sort()) {
+    sqlite.exec(readFileSync(new URL(file, directory), 'utf8'));
+  }
+  return sqlite;
 }
 
 describe('D1 公众号仓储 SQL', () => {
@@ -49,11 +59,7 @@ describe('D1 公众号仓储 SQL', () => {
   });
 
   beforeEach(() => {
-    sqlite = new DatabaseSync(':memory:');
-    const directory = new URL('../migrations/', import.meta.url);
-    for (const file of readdirSync(directory).filter((name) => name.endsWith('.sql')).sort()) {
-      sqlite.exec(readFileSync(new URL(file, directory), 'utf8'));
-    }
+    sqlite = openDatabase();
     repository = new D1EngagementRepository(sqliteD1(sqlite));
   });
   afterEach(() => sqlite.close());
@@ -144,5 +150,149 @@ describe('D1 公众号仓储 SQL', () => {
     expect(await repository.getCode('expired')).toBeNull();
     expect(await repository.getSession('expired')).toBeNull();
     expect(await repository.getSession('active')).not.toBeNull();
+  });
+});
+
+// Execute the rendered script with a minimal DOM so the action and error path run together.
+function mountAdminPage(html, fetch) {
+  function element() {
+    const events = new Map();
+    return {
+      children: [], hidden: false, textContent: '', value: '', removed: false,
+      addEventListener(type, callback) { events.set(type, callback); },
+      click() { events.get('click')(); },
+      append(...nodes) { this.children.push(...nodes); },
+      replaceChildren() { this.children = []; },
+      remove() { this.removed = true; },
+      focus() {},
+    };
+  }
+  const ids = new Map(['#review-controls', '#status', '#comments', '#refresh', '#more', '#token-form', '#token', '#review', '#notice', '#error']
+    .map((id) => [id, element()]));
+  const querySelector = (id) => ids.get(id);
+  const fieldset = element();
+  ids.get('#token-form').querySelector = () => fieldset;
+  ids.set('#review-template', { content: { cloneNode: () => ({ querySelector }) } });
+  const stored = new Map([['haoo-admin-local-token', 'fixture-admin']]);
+  const script = html.match(/<script nonce="[^"]+">([\s\S]+)<\/script>/)?.[1];
+  runInNewContext(script, {
+    document: { querySelector, createElement: element }, fetch, Headers, URLSearchParams,
+    sessionStorage: {
+      getItem: (key) => stored.get(key), setItem: (key, value) => stored.set(key, value), removeItem: (key) => stored.delete(key),
+    },
+  });
+  return { querySelector };
+}
+
+describe('D1 评论审核事务', () => {
+  let sqlite;
+  let env;
+  const url = 'http://localhost:8787';
+  const apiPath = '/api/admin/comments';
+  const fixtureHeaders = { Authorization: 'Bearer fixture-admin' };
+
+  function request(path, init) {
+    return worker.fetch(new Request(url + path, init), env);
+  }
+
+  function moderate(action, expectedStatus) {
+    return request(`${apiPath}/7`, {
+      method: 'PATCH', headers: { ...fixtureHeaders, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, expectedStatus }),
+    });
+  }
+
+  function commentStatus() {
+    return sqlite.prepare('SELECT status FROM comments WHERE id = 7').get()?.status;
+  }
+
+  function audits() {
+    return sqlite.prepare('SELECT comment_id, admin_id, action, previous_status, next_status FROM moderation_audit ORDER BY id').all();
+  }
+
+  beforeEach(() => {
+    sqlite = openDatabase();
+    sqlite.exec(`INSERT INTO comments (id, slug, visitor_id, display_name, content) VALUES (7, 'test-post', 'visitor', '读者', '评论')`);
+    env = { DB: sqliteD1(sqlite), LOCAL_ADMIN_ENABLED: 'true', LOCAL_ADMIN_TOKEN: 'fixture-admin' };
+  });
+  afterEach(() => sqlite.close());
+
+  it.each(['approve', 'delete'])('审计失败时回滚 %s，故障解除后可重试', async (action) => {
+    sqlite.exec(`CREATE TRIGGER fail_audit BEFORE INSERT ON moderation_audit BEGIN SELECT RAISE(ABORT, 'audit failed'); END`);
+    const response = await moderate(action, 'pending');
+    expect(response.status).toBe(500);
+    expect(await response.json()).toMatchObject({ error: { code: 'DATABASE_ERROR' } });
+    expect(commentStatus()).toBe('pending');
+    expect(audits()).toEqual([]);
+
+    sqlite.exec('DROP TRIGGER fail_audit');
+    expect((await moderate(action, 'pending')).status).toBe(200);
+    expect(audits()).toEqual([{
+      comment_id: 7, admin_id: 'local-admin', action, previous_status: 'pending', next_status: action === 'approve' ? 'approved' : null,
+    }]);
+  });
+
+  it.each([['approve', 'UPDATE'], ['delete', 'DELETE']])('变更失败时回滚已插入的 %s 审计', async (action, operation) => {
+    sqlite.exec(`CREATE TRIGGER fail_mutation BEFORE ${operation} ON comments BEGIN
+      SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM moderation_audit WHERE comment_id = OLD.id)
+        THEN RAISE(IGNORE) END;
+      SELECT RAISE(ABORT, 'mutation failed');
+    END`);
+    const response = await moderate(action, 'pending');
+    expect(response.status).toBe(500);
+    expect(commentStatus()).toBe('pending');
+    expect(audits()).toEqual([]);
+  });
+
+  it.each([['approve', 'reject'], ['approve', 'delete']])(
+    '同一待审项并发 %s/%s，只接受第一个写入，另一操作返回 409', async (...actions) => {
+      const responses = await Promise.all(actions.map((action) => moderate(action, 'pending')));
+      expect(responses.map(({ status }) => status).sort()).toEqual([200, 409]);
+      const winnerIndex = responses.findIndex(({ status }) => status === 200);
+      const applied = responses[winnerIndex];
+      const conflict = responses.find(({ status }) => status === 409);
+      const action = actions[winnerIndex];
+      const nextStatus = { approve: 'approved', reject: 'rejected', delete: null }[action];
+      const data = nextStatus === null ? { deleted: true } : { comment: { id: 7, status: nextStatus } };
+      expect(await applied.json()).toMatchObject({ success: true, data });
+      expect(await conflict.json()).toMatchObject({ error: { code: 'MODERATION_CONFLICT', recoverable: true } });
+      expect(commentStatus()).toBe(nextStatus ?? undefined);
+      expect(audits()).toEqual([{
+        comment_id: 7, admin_id: 'local-admin', action, previous_status: 'pending', next_status: nextStatus,
+      }]);
+    },
+  );
+
+  it('旧请求继续工作，审计记录数据库里的真实旧状态并在删除后保留', async () => {
+    expect((await moderate('reject')).status).toBe(200);
+    expect((await moderate('approve')).status).toBe(200);
+    expect((await moderate('delete')).status).toBe(200);
+    expect(commentStatus()).toBeUndefined();
+    expect((await moderate('delete')).status).toBe(404);
+    expect((await moderate('approve', 'approved')).status).toBe(409);
+    expect(audits()).toEqual([
+      { comment_id: 7, admin_id: 'local-admin', action: 'reject', previous_status: 'pending', next_status: 'rejected' },
+      { comment_id: 7, admin_id: 'local-admin', action: 'approve', previous_status: 'rejected', next_status: 'approved' },
+      { comment_id: 7, admin_id: 'local-admin', action: 'delete', previous_status: 'approved', next_status: null },
+    ]);
+  });
+
+  it('审核页提交它读到的状态，遇到另一管理员已操作时显示刷新提示', async () => {
+    const page = await request('/admin');
+    const { querySelector } = mountAdminPage(await page.text(), request);
+    await expect.poll(() => querySelector('#comments').children.length).toBe(1);
+    const [row] = querySelector('#comments').children;
+    const [approve] = row.children[2].children;
+    expect((await moderate('reject', 'pending')).status).toBe(200);
+
+    approve.click();
+    await expect.poll(() => querySelector('#error').textContent).toContain('点击 Refresh 刷新列表后再操作');
+    expect(row.removed).toBe(false);
+    expect(commentStatus()).toBe('rejected');
+    expect(audits().map(({ action }) => action)).toEqual(['reject']);
+
+    querySelector('#refresh').click();
+    await expect.poll(() => querySelector('#notice').textContent).toContain('当前列表没有评论');
+    expect(querySelector('#error').textContent).toBe('');
   });
 });

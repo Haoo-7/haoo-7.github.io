@@ -64,6 +64,7 @@ export const EngagementErrorCodeSchema = z.enum([
   'TURNSTILE_FAILED',
   'ADMIN_UNAUTHORIZED',
   'ADMIN_FORBIDDEN',
+  'MODERATION_CONFLICT',
   'NOT_FOUND',
 ]);
 
@@ -93,6 +94,15 @@ export interface RecordViewSpec {
 }
 
 export const CommentStatusSchema = z.enum(['approved', 'pending']);
+
+export const ModerationStatusSchema = z.enum(['approved', 'pending', 'rejected']);
+export const ModerateCommentInputSchema = z.object({
+  action: z.enum(['approve', 'reject', 'delete']),
+  expectedStatus: ModerationStatusSchema.optional(),
+});
+
+export type ModerationStatus = z.infer<typeof ModerationStatusSchema>;
+export type ModerateCommentInput = z.infer<typeof ModerateCommentInputSchema>;
 
 export const CreateCommentCommandSchema = CreateCommentInputSchema.extend({
   visitorId: z.uuid(),

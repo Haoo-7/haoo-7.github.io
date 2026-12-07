@@ -3,6 +3,7 @@ const DEFAULT_ALLOWED_ORIGINS = 'https://haoo-7.github.io,http://localhost:4321,
 export function isBrowserApi(pathname: string): boolean {
   return pathname.startsWith('/api/')
     && pathname !== '/api/wechat'
+    && pathname !== '/api/admin'
     && !pathname.startsWith('/api/admin/');
 }
 

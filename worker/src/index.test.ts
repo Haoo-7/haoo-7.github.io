@@ -60,16 +60,6 @@ describe('handleApiRequest', () => {
     expect((await handleApiRequest(comment, context)).status).toBe(401);
   });
 
-  it('本地管理员令牌仍能读取待审评论', async () => {
-    const { context } = createFixture({ localAdminToken: 'secret', adminRepository: {
-      listComments: async () => ({ comments: [], nextCursor: null }),
-      updateCommentStatus: async () => null, deleteComment: async () => false, recordAudit: async () => undefined,
-    } });
-    expect((await handleApiRequest(apiRequest('/api/admin/comments'), context)).status).toBe(401);
-    const response = await handleApiRequest(apiRequest('/api/admin/comments', { headers: { Authorization: 'Bearer secret' } }), context);
-    expect(await response.json()).toEqual({ success: true, data: { comments: [], nextCursor: null } });
-  });
-
   it('有效访客请求头用于互动查询', async () => {
     const { repository, context } = createFixture();
     const read = vi.spyOn(repository, 'getEngagement');

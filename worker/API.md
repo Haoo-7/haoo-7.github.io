@@ -80,11 +80,29 @@ API 与站点不同站。下列路径都以 API 域名为 base URL，站点仍�
 
 同一身份重发仍成功；错码、过期码、被其他身份占用均回复「验证码不对或已过期，请在网页上重新获取。」。关注事件回复 `WECHAT_WELCOME_TEXT` 或默认欢迎语；其他消息回复 `WECHAT_DEFAULT_REPLY`，未配置则返回纯文本 `success`。
 
-## 管理接口（既有）
+## 评论审核
 
-管理员接口无 CORS。生产使用既有 Cloudflare Access 认证；本地用 `Authorization: Bearer <LOCAL_ADMIN_TOKEN>`。不使用读者的评论会话。
+`GET /admin` 提供同源审核页。默认显示 Pending，可切换到 Approved 或 Rejected。每条显示 ID、文章 slug、昵称、发布时间和评论正文。Refresh 重新读取当前筛选的第一页，Load more 使用 `nextCursor` 追加后续评论。Approve 和 Reject 更新状态，Delete 经二次确认后永久删除。页面会提示空列表和请求错误，昵称与正文按纯文本显示。
+
+审核页与 `/api/admin/*` 均禁用 CORS 和跨域预检，响应设置 `Cache-Control: no-store`、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY` 和 CSP。页面和 API 均验证 Access JWT。浏览器直接访问页面时，Cloudflare Access 通过 `Cf-Access-Jwt-Assertion` 将 JWT 传给 Worker。同源请求使用同一个 Access 登录会话。
+
+### Cloudflare Access 最小配置
+
+1. 在 Cloudflare Zero Trust 下创建一个 Self-hosted Access 应用。在同一个应用添加 `api.haoo.dpdns.org/admin` 与 `api.haoo.dpdns.org/api/admin/*` 两个公开路径。域名与 `wrangler.jsonc` 的 Worker 自定义域一致。路径通配符只覆盖子路径。若也要让 Access 在边缘拦截 `api.haoo.dpdns.org/api/admin` 本身，将该父路径单独加入同一应用。已有审核数据接口都在 `/api/admin/*` 下。
+2. 在该应用添加 Allow 策略，只纳入获授权的审核人员邮箱或身份提供方组。避免对这些路径配置 Bypass。保持 **Cookie Path Attribute** 关闭，以便页面和 API 共用登录会话。
+3. 在 Worker 设置 `ACCESS_TEAM_DOMAIN` 为该 Access 团队的域名（例如 `<team>.cloudflareaccess.com`），并设置 `ACCESS_AUDIENCE` 为同一个应用的 Application Audience (AUD) Tag。已有部署也可继续使用 `CF_ACCESS_TEAM_DOMAIN` 与 `CF_ACCESS_AUD` 这一对变量。设置任一 `ACCESS_*` 变量后需补齐另一项。缺少完整配置或 JWT 验证失败时，Worker 返回 HTTP 401。
+
+### 本地调试
+
+在 `worker/` 的 `.dev.vars` 设置 `LOCAL_ADMIN_ENABLED=true` 和自选的 `LOCAL_ADMIN_TOKEN`。首次运行或新增迁移后，先在 `worker/` 执行 `npm run db:migrate:local`，再运行 `npm run dev -- --local`。用 `http://127.0.0.1:8787/admin` 或 `http://localhost:8787/admin` 打开本地表单。页面先用填写的 token 读取待审列表，再把校验通过的 token 保存在当前标签页的 `sessionStorage`。本地 API 每次都校验 `Authorization: Bearer <LOCAL_ADMIN_TOKEN>`，收到 401 时页面清除已保存的 token。只在本地设置这两个变量。配置了任一 Access 变量时，审核路由要求完整的 Access 配置和有效 JWT。
+
+### API
 
 | 方法与路径 | 请求体 / query | 响应示例 |
 | --- | --- | --- |
 | `GET /api/admin/comments` | 无 body；可选 `status=pending|approved|rejected`、`limit=20`、`cursor=10` | `{"success":true,"data":{"comments":[],"nextCursor":null}}` |
-| `PATCH /api/admin/comments/:id` | JSON：`{"action":"approve"}`、`reject` 或 `delete` | `{"success":true,"data":{"comment":{"id":10,"slug":"test-post","status":"approved","displayName":"读者","content":"评论","createdAt":"2026-11-01T00:00:00.000Z"}}}`；delete 为 `{"success":true,"data":{"deleted":true}}` |
+| `PATCH /api/admin/comments/:id` | JSON：`{"action":"approve","expectedStatus":"pending"}`。`action` 可为 `approve`、`reject` 或 `delete`。`expectedStatus` 可省略，可用值为 `pending`、`approved`、`rejected`。 | `{"success":true,"data":{"comment":{"id":10,"slug":"test-post","status":"approved","displayName":"读者","content":"评论","createdAt":"2026-11-01T00:00:00.000Z"}}}`。delete 返回 `{"success":true,"data":{"deleted":true}}`。 |
+
+审核页提交列表中读到的 `expectedStatus`。评论状态已变化或评论已删除时返回 HTTP 409，错误码 `MODERATION_CONFLICT`，`recoverable: true`。页面提示点击 Refresh 重新读取当前筛选，冲突请求不写入审计。比较针对操作时的当前状态，无法识别状态改动后又恢复到原值或值未发生变化的操作。
+
+仅传 `action` 的现有调用仍可操作当前状态，评论不存在时返回 HTTP 404。每次执行的变更与审计在同一个 D1 batch 中提交或回滚。审计记录操作前的真实状态，删除时新状态为 `null`。

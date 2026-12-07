@@ -17,8 +17,8 @@ import {
   type EmailVerificationRepository,
   type VerificationEmail,
 } from './verification-handler';
-import { AdminModerationHandler, type AdminRepository, type ModerationAction, type ModerationStatus } from './admin-handler';
-import { authenticateAdmin } from './admin-auth';
+import type { AdminRepository } from './admin-handler';
+import { handleAdminRequest, isAdminPath, withAdminHeaders } from './admin-route';
 import { isBrowserApi, withCors } from './cors';
 import { handleWechatRequest } from './wechat-handler';
 import { WechatVerificationHandler, type WechatVerificationRepository } from './wechat-verification-handler';
@@ -49,6 +49,7 @@ export interface ApiContext {
   verificationRepository?: EmailVerificationRepository;
   sendVerificationEmail?: (input: VerificationEmail) => Promise<void>;
   adminRepository?: AdminRepository;
+  localAdminEnabled?: boolean;
   localAdminToken?: string;
   accessTeamDomain?: string;
   accessAudience?: string;
@@ -78,17 +79,29 @@ function verificationHandler(context: ApiContext): EmailVerificationHandler | nu
 }
 
 export async function handleApiRequest(request: Request, context: ApiContext): Promise<Response> {
+  const url = new URL(request.url);
+  const adminPath = isAdminPath(url.pathname);
   let response: Response;
   try {
-    response = request.method === 'OPTIONS' && isBrowserApi(new URL(request.url).pathname)
-      ? new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } })
-      : await routeApiRequest(request, context);
+    if (adminPath) {
+      response = await handleAdminRequest(request, url, {
+        environment: context.environment,
+        localEnabled: context.localAdminEnabled,
+        localToken: context.localAdminToken,
+        teamDomain: context.accessTeamDomain,
+        audience: context.accessAudience,
+      }, context.adminRepository);
+    } else {
+      response = request.method === 'OPTIONS' && isBrowserApi(url.pathname)
+        ? new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } })
+        : await routeApiRequest(request, context);
+    }
   } catch (error) {
     response = error instanceof URIError
       ? jsonResponse({ success: false, error: { code: 'VALIDATION_ERROR', message: '文章标识无效。', recoverable: false } }, 400)
       : jsonResponse({ success: false, error: { code: 'DATABASE_ERROR', message: '服务暂时不可用，请稍后再试。', recoverable: true } }, 500);
   }
-  return withCors(request, response, context.allowedOrigins);
+  return adminPath ? withAdminHeaders(response) : withCors(request, response, context.allowedOrigins);
 }
 
 function wechatVerificationHandler(context: ApiContext): WechatVerificationHandler | null {
@@ -198,65 +211,6 @@ async function routeApiRequest(request: Request, context: ApiContext): Promise<R
       primaryUrl: context.musicPrimaryUrl ?? DEFAULT_METING_API_PRIMARY_URL,
       fallbackUrl: context.musicFallbackUrl ?? DEFAULT_METING_API_FALLBACK_URL,
     }));
-  }
-
-  if (url.pathname.startsWith('/api/admin/')) {
-    const auth = await authenticateAdmin(request, {
-      environment: context.environment,
-      localToken: context.localAdminToken,
-      teamDomain: context.accessTeamDomain,
-      audience: context.accessAudience,
-    });
-    if (!auth.authenticated) {
-      return jsonResponse({
-        success: false,
-        error: { code: 'ADMIN_UNAUTHORIZED', message: '需要管理员权限。', recoverable: false },
-      }, 401);
-    }
-    if (!context.adminRepository) {
-      return jsonResponse({
-        success: false,
-        error: { code: 'DATABASE_ERROR', message: '审核服务尚未配置。', recoverable: false },
-      }, 503);
-    }
-
-    const handler = new AdminModerationHandler(context.adminRepository);
-    const commentsMatch = url.pathname.match(/^\/api\/admin\/comments(?:\/([0-9]+))?$/);
-    if (!commentsMatch) {
-      return jsonResponse({
-        success: false,
-        error: { code: 'NOT_FOUND', message: '接口不存在。', recoverable: false },
-      }, 404);
-    }
-
-    if (request.method === 'GET' && !commentsMatch[1]) {
-      const statusValue = url.searchParams.get('status') ?? 'pending';
-      const status: ModerationStatus = statusValue === 'approved' || statusValue === 'rejected'
-        ? statusValue
-        : 'pending';
-      const parsedLimit = Number(url.searchParams.get('limit') ?? 20);
-      const limit = Number.isInteger(parsedLimit) ? Math.min(Math.max(parsedLimit, 1), 50) : 20;
-      const cursorValue = Number(url.searchParams.get('cursor'));
-      const result = await handler.list(status, limit, Number.isInteger(cursorValue) && cursorValue > 0 ? cursorValue : undefined);
-      return jsonResponse({ success: true, data: result });
-    }
-
-    if (request.method === 'PATCH' && commentsMatch[1]) {
-      let body: unknown;
-      try {
-        body = await request.json();
-      } catch {
-        return jsonResponse({ success: false, error: { code: 'VALIDATION_ERROR', message: '审核动作格式无效。', recoverable: true } }, 400);
-      }
-      const action = typeof body === 'object' && body !== null && 'action' in body
-        ? (body as { action?: unknown }).action
-        : undefined;
-      if (action !== 'approve' && action !== 'reject' && action !== 'delete') {
-        return jsonResponse({ success: false, error: { code: 'VALIDATION_ERROR', message: '审核动作无效。', recoverable: true } }, 400);
-      }
-      const result = await handler.moderate(Number(commentsMatch[1]), action as ModerationAction, auth.subject ?? auth.email ?? 'access-admin');
-      return jsonResponse(result, result.success ? 200 : result.error.code === 'NOT_FOUND' ? 404 : 500);
-    }
   }
 
   const match = url.pathname.match(/^\/api\/posts\/([^/]+)\/engagement$/);
@@ -445,7 +399,10 @@ interface WorkerEnv {
   RESEND_API_KEY?: string;
   RESEND_FROM_EMAIL?: string;
   ADMIN_NOTIFICATION_EMAIL?: string;
+  LOCAL_ADMIN_ENABLED?: string;
   LOCAL_ADMIN_TOKEN?: string;
+  ACCESS_TEAM_DOMAIN?: string;
+  ACCESS_AUDIENCE?: string;
   CF_ACCESS_TEAM_DOMAIN?: string;
   CF_ACCESS_AUD?: string;
   METING_API_PRIMARY_URL?: string;
@@ -510,6 +467,7 @@ export default {
     const url = new URL(request.url);
     const isLocal = url.hostname === '127.0.0.1' || url.hostname === 'localhost';
     const repository = new D1EngagementRepository(env.DB);
+    const hasAccessConfig = env.ACCESS_TEAM_DOMAIN !== undefined || env.ACCESS_AUDIENCE !== undefined;
     return handleApiRequest(request, {
       repository,
       environment: isLocal ? 'development' : 'production',
@@ -530,9 +488,10 @@ export default {
         ? createResendSender(env.RESEND_API_KEY, env.RESEND_FROM_EMAIL)
         : undefined,
       adminRepository: repository,
+      localAdminEnabled: env.LOCAL_ADMIN_ENABLED === 'true',
       localAdminToken: env.LOCAL_ADMIN_TOKEN,
-      accessTeamDomain: env.CF_ACCESS_TEAM_DOMAIN,
-      accessAudience: env.CF_ACCESS_AUD,
+      accessTeamDomain: hasAccessConfig ? env.ACCESS_TEAM_DOMAIN : env.CF_ACCESS_TEAM_DOMAIN,
+      accessAudience: hasAccessConfig ? env.ACCESS_AUDIENCE : env.CF_ACCESS_AUD,
       notifyAdmin: env.RESEND_API_KEY && env.RESEND_FROM_EMAIL && env.ADMIN_NOTIFICATION_EMAIL
         ? createAdminNotificationSender(env.RESEND_API_KEY, env.RESEND_FROM_EMAIL, env.ADMIN_NOTIFICATION_EMAIL)
         : undefined,
