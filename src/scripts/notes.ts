@@ -5,7 +5,7 @@ import { notesLabels as labels, notesText, type NotesCopyKey } from '../i18n/not
 type Note = { id: number; displayName: string; content: string; createdAt: string; pending?: boolean };
 type Fail = { success: false; error: { code: string; message: string; recoverable: boolean } };
 type Res<T> = { success: true; data: T } | Fail;
-type Engagement = { likes: number; liked: boolean; comments: Note[]; nextCursor?: string | null };
+type Engagement = { views: number; likes: number; liked: boolean; comments: Note[]; nextCursor?: string | null };
 type CommentSession = { token: string; expiresAt: number };
 type VerifiedSession = { sessionToken: string; expiresAt: number };
 
@@ -85,6 +85,14 @@ function init(root: HTMLElement) {
   const path = `/posts/${encodeURIComponent(slug)}`;
   const pk = `haoo:notes:${slug}`; // 本人发出、还在等审核的留言
   const dk = `haoo:draft:${slug}`;
+  const viewCount = $('[data-post-views]');
+  let views = -1;
+  const showViews = (count: number | undefined) => {
+    if (!viewCount || typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0 || count <= views) return;
+    views = count;
+    viewCount.textContent = count === 1 ? '1 view' : `${count} views`;
+    viewCount.hidden = false;
+  };
 
   // ---------- 读完了：猫和爪印 ----------
   const end = $('[data-end]', root)!;
@@ -284,6 +292,7 @@ function init(root: HTMLElement) {
       if (visible) wake();
       return failed(() => { listMsg.replaceChildren(); ready = load(); });
     }
+    showViews(r.data?.views);
     known = true;
     liked = r.data.liked;
     likes = r.data.likes;
@@ -299,6 +308,9 @@ function init(root: HTMLElement) {
     list.replaceChildren(...[...mine, ...r.data.comments].map((c) => item(c)));
     tally();
   };
+  void req<{ views: number }>(`${path}/view`, undefined, 'POST').then((r) => {
+    if (r.success) showViews(r.data?.views);
+  });
   let ready = load();
 
   more.addEventListener('click', async () => {
@@ -307,6 +319,7 @@ function init(root: HTMLElement) {
     const r = await req<Engagement>(`${path}/engagement?cursor=${encodeURIComponent(cursor)}`);
     more.removeAttribute('aria-busy');
     if (!r.success) { put(more, 'earlierLoadFailed'); return; }
+    showViews(r.data?.views);
     more.textContent = labels.earlierNotes;
     more.lang = 'en';
     const added = r.data.comments.map((c) => item(c));

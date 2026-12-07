@@ -84,8 +84,81 @@ export const projects: Project[] = [
     statusZh: zh.projects['agent-recap'].status,
     href: 'https://github.com/Haoo-7/agent-recap',
   },
+  {
+    id: 'epub-fixup',
+    name: 'epub-fixup',
+    kind: 'Agent skill',
+    started: '2026-12',
+    line: 'Repairs Chinese scholarly EPUBs so I can follow the footnotes and find my place again.',
+    lineZh: zh.projects['epub-fixup'].line,
+    problem: 'In Chinese academic and social science EPUBs, I kept finding missing or mixed-up footnotes, flattened contents, IDs that illegally started with digits, and path characters that broke in KOReader or WeChat Reading.',
+    problemZh: zh.projects['epub-fixup'].why,
+    does: [
+      'Writes a separate EPUB 3.0 that passes EPUBCheck with zero errors and keeps the EPUB 2 toc.ncx for compatibility.',
+      'Checks each reference against its footnote and checks that the backlink returns to the right place.',
+      'Supports common readers, with optional bottom-of-page footnotes in KOReader and pop-up footnotes for personal uploads in WeChat Reading.',
+    ],
+    doesZh: zh.projects['epub-fixup'].does,
+    stack: 'Python 3.9+, standard-library validation and packaging, optional batch processing, Agent Skill',
+    stackZh: zh.projects['epub-fixup'].builtWith,
+    status: 'Open source and ready to use, with synthetic test fixtures.',
+    statusZh: zh.projects['epub-fixup'].status,
+    href: 'https://github.com/Haoo-7/epub-fixup',
+  },
+  {
+    id: 'bd2-voice-restore',
+    name: 'BD2VoiceRestore',
+    kind: 'BepInEx plugin',
+    started: '2026-12',
+    line: 'Brings the original Japanese voice actors back to BrownDust2’s standalone PC client.',
+    lineZh: zh.projects['bd2-voice-restore'].line,
+    problem: 'With the 3.5 anniversary release, I found that the standalone PC client had replaced 80 of its 88 Japanese character voice packs with 1.4 KB stubs.',
+    problemZh: zh.projects['bd2-voice-restore'].why,
+    does: [
+      'Points Unity Addressables to the official CDN at runtime to restore the original voices and keep the standalone client’s visuals intact.',
+      'Adds Original, Mixed and Official voice pack choices under Settings → Language.',
+      'Leaves game files untouched and ships no old audio. Remove the plugin folder to uninstall.',
+    ],
+    doesZh: zh.projects['bd2-voice-restore'].does,
+    stack: 'C#, BepInEx 5 (x64), Unity Addressables',
+    stackZh: zh.projects['bd2-voice-restore'].builtWith,
+    status: 'v1.2.4 released for the standalone PC client.',
+    statusZh: zh.projects['bd2-voice-restore'].status,
+    href: 'https://github.com/Haoo-7/BD2VoiceRestore',
+  },
+  {
+    id: 'cnki-paper-pipeline',
+    name: 'workbuddy-cnki-paper-pipeline',
+    kind: 'Agent skill',
+    started: '2026-10',
+    line: 'Takes a research topic from CNKI search to readable full texts in Zotero and ima.',
+    lineZh: zh.projects['cnki-paper-pipeline'].line,
+    problem: 'While gathering sources for my history papers, I ran into downloads intercepted by the download manager, files that only looked like PDFs, and citation details scattered across detail pages. Changing link tokens broke deduplication, and imports into Zotero and ima could not be rolled back.',
+    problemZh: zh.projects['cnki-paper-pipeline'].why,
+    does: [
+      'Deduplicates by a composite key and checks the %PDF- header on each download.',
+      'Collects volume, issue, page numbers and citation counts from CNKI.',
+      'Writes the right fields for journal articles, theses and books in both libraries, with safeguards for reruns.',
+    ],
+    doesZh: zh.projects['cnki-paper-pipeline'].does,
+    stack: 'Python 3.10+, standard library only, Agent Skill. Tested with Zotero 7.',
+    stackZh: zh.projects['cnki-paper-pipeline'].builtWith,
+    status: 'Used to organise the sources for my own history papers.',
+    statusZh: zh.projects['cnki-paper-pipeline'].status,
+    href: 'https://github.com/Haoo-7/workbuddy-cnki-paper-pipeline',
+  },
 ];
 
-// 托盘共六格，空格子的编号，如 04–06
-const pad = (n: number) => String(n).padStart(2, '0');
-export const laterCells = projects.length < 5 ? `${pad(projects.length + 1)}–06` : '06';
+// 切割垫照片上的托盘格子坐标，按作品的展示顺序排列。
+export const trayCells = [
+  { n: '01', l: 132, t: 215, w: 122, h: 137 },
+  { n: '02', l: 266, t: 215, w: 123, h: 137 },
+  { n: '03', l: 397, t: 215, w: 126, h: 137 },
+  { n: '04', l: 132, t: 359, w: 122, h: 135, lower: true },
+  { n: '05', l: 266, t: 359, w: 123, h: 135, lower: true },
+  { n: '06', l: 397, t: 359, w: 126, h: 135, lower: true },
+];
+export const emptyCells = Math.max(0, trayCells.length - projects.length);
+const firstEmptyCell = trayCells[projects.length]?.n;
+const lastCell = trayCells[trayCells.length - 1].n;
+export const laterCells = emptyCells > 1 ? `${firstEmptyCell}–${lastCell}` : firstEmptyCell;

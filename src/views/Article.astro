@@ -29,7 +29,11 @@ const [before, after] = word && title.includes(word) ? title.split(word) : [titl
   <article class="post" lang="zh-CN">
     <a class="back mono" href={pathFor('/writing/', lang)} lang="en">← All writing</a>
     <header class="post-head">
-      <p class="kick mono" lang="en"><b>{kind(post)}</b><time datetime={date}>{date}</time><span>{readingMinutes(post)} min read</span>{lang === 'en' && <span>In Chinese</span>}</p>
+      <p class="kick mono" lang="en">
+        <b>{kind(post)}</b><time datetime={date}>{date}</time><span>{readingMinutes(post)} min read</span>
+        {lang === 'en' && <span>In Chinese</span>}
+        {notesEnabled && <span class="post-views" data-post-views hidden></span>}
+      </p>
       <h1 class="post-title">{after === undefined ? title : <>{before}<span class="keep">{word}</span>{after}</>}</h1>
       {lang === 'en' && titleEn && <p class="post-en" lang="en">{titleEn}</p>}
       <p class="tldr"><span class="mono" lang="en">TL;DR</span>{tldr}</p>

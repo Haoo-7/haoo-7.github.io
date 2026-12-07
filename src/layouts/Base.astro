@@ -60,7 +60,7 @@ const zhUrl = new URL(pathFor(alternatePath, 'zh'), Astro.site);
     <slot name="head" />
   </head>
   <body id="top">
-    <Loader />
+    {type !== 'article' && <Loader />}
     <a class="skip mono" href="#main">{ui[lang].a11y.skip}</a>
     <Bar lang={lang} active={active} progress={progress} reader={reader} path={alternatePath} />
     <main id="main" class="page">

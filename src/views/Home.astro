@@ -6,7 +6,7 @@ import Reader from '../components/Reader.astro';
 import Hello from '../components/Hello.astro';
 import Cat from '../components/Cat.astro';
 import TailTip from '../components/TailTip.astro';
-import { projects, laterCells } from '../data/projects';
+import { laterCells, projects, trayCells } from '../data/projects';
 import { postMeta, readerItem } from '../data/posts';
 import { frames } from '../data/frames';
 import { pathFor, type Lang } from '../i18n/lang';
@@ -65,17 +65,19 @@ const items = posts.map((post, i) => readerItem(post, i, posts.length, lang));
     <div class="bench-r">
       <p class="lede" data-rise>{t.home.bench}</p>
       <ol class="works" data-rows>
-        {projects.map((p, i) => (
+        {projects.slice(0, trayCells.length).map((p, i) => (
           <li class:list={{ on: i === 0 }} data-c={String(i)}>
             <span class="n mono" lang="en">{String(i + 1).padStart(2, '0')} · {p.kind}</span>
             <h3 lang="en"><a href={pathFor(`/work/#${p.id}`, lang)}>{p.name}</a></h3>
             <p>{lang === 'zh' ? p.lineZh : p.line}</p>
           </li>
         ))}
-        <li class="later" data-c="later" tabindex="0" lang="en">
-          <span class="n mono">{laterCells}</span>
-          <h3>Next, when I need it.</h3>
-        </li>
+        {laterCells && (
+          <li class="later" data-c="later" tabindex="0" lang="en">
+            <span class="n mono">{laterCells}</span>
+            <h3>Next, when I need it.</h3>
+          </li>
+        )}
       </ol>
       <a class="go mono all" href={pathFor('/work/', lang)} lang="en">All work →</a>
     </div>

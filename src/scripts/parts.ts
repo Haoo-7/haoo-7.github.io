@@ -2,7 +2,7 @@ import { $, $$, refresh } from './core';
 
 // 工作台：悬停或聚焦哪一行，就框出哪一格
 export const bindTray = (root: ParentNode) => {
-  const rows = $$('[data-rows] > li', root);
+  const rows = $$('[data-rows] > li[data-c]', root);
   const cells = $$('[data-cell]', root);
   const pick = (c: string) => {
     rows.forEach((r) => r.classList.toggle('on', r.dataset.c === c));

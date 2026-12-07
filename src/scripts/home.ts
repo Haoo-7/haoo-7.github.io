@@ -44,6 +44,7 @@ else loop(2600);
 ScrollTrigger.create({ trigger: '.hero', start: 'top bottom', end: 'bottom 20%', onLeave: stop, onEnterBack: () => loop(1200) });
 
 const pick = bindTray($('.bench')!);
+pick('0');
 const screen = $('[data-screen]')!;
 bindReader($('.posts')!, screen);
 
@@ -121,11 +122,10 @@ mm.add('(prefers-reduced-motion: no-preference)', () => {
   else enter();
   rises();
 
-  // 工作台：照片从左揭开并回缩，再依次框出作品
+  // 工作台：照片从左揭开并回缩，作品列表依次出现
   const tl = gsap.timeline({ scrollTrigger: { trigger: '.tray', start: 'top 70%', once: true } });
   tl.fromTo('.tray .img', { clipPath: 'inset(0% 100% 0% 0%)', scale: 1.08 }, { clipPath: 'inset(0% 0% 0% 0%)', scale: 1, duration: 1.1, ease: 'expo.out', transformOrigin: '20% 50%' })
-    .from('.works li', { opacity: 0, y: 24, duration: 0.6, ease: 'power3.out', stagger: 0.07 }, '-=.7')
-    .add(() => pick('0'), '-=.2');
+    .from('.works li', { opacity: 0, y: 24, duration: 0.6, ease: 'power3.out', stagger: 0.07 }, '-=.7');
 
   // 阅读桌：屏幕在滚到时刷新一次，文章依次落位
   ScrollTrigger.create({ trigger: screen, start: 'top 75%', once: true, onEnter: () => refresh(screen) });
@@ -141,5 +141,4 @@ mm.add('(prefers-reduced-motion: no-preference)', () => {
   // 媒体查询失效时，别再让迟到的那一帧把元素点起来
   return () => { stopped = true; };
 });
-mm.add('(prefers-reduced-motion: reduce)', () => pick('0'));
 

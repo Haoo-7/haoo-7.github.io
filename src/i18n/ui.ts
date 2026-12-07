@@ -41,7 +41,7 @@ export const ui = {
       qr: 'QR code for Haoo\'s WeChat official account',
     },
     home: {
-      bench: 'Small tools for problems I actually had. One compartment each. The empty ones are on purpose.',
+      bench: 'Small tools for problems I actually had. One compartment each.',
       writing: 'Life, tech, and history research.',
     },
     work: {

@@ -13,7 +13,12 @@
 .back:hover { color: var(--ink); border-bottom-color: var(--ink); }
 
 .post-head { grid-column: 2 / 4; grid-row: 1; max-width: 960px; }
-.post-head .kick { flex-wrap: wrap; gap: 8px 22px; }
+.post-head .kick { position: relative; flex-wrap: wrap; gap: 8px 22px; }
+/* 阅读量异步出现，放在元信息行末端；窄屏时借用标题上方已有的留白。 */
+.post-views { position: absolute; inset-block-start: 0; inset-inline-end: 0; white-space: nowrap; }
+@media (max-width: 600px) {
+  .post-views { inset-block-start: calc(100% + 4px); inset-inline: 0 auto; }
+}
 .post-title { margin-top: 30px; font-family: var(--serif); font-weight: 500; font-size: clamp(32px, 3.47vw, 50px); line-height: 1.32; letter-spacing: 0; text-wrap: balance; line-break: strict; }
 .keep { white-space: nowrap; }
 .post-en { margin-top: 18px; font-style: italic; font-weight: 300; font-size: clamp(20px, 1.67vw, 24px); line-height: 1.35; color: var(--ink-2); letter-spacing: -.01em; }

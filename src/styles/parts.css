@@ -3,7 +3,9 @@
 .tray { --tray-mask: linear-gradient(90deg, #000 56%, transparent 76%), linear-gradient(180deg, transparent 0, #000 9%, #000 90%, transparent 100%); }
 .cell { border: 1.5px solid transparent; transform: scale(1.04); transition: border-color var(--t-fast), transform .22s cubic-bezier(.3, 1.6, .5, 1); pointer-events: none; }
 .cell b { position: absolute; left: -1.5px; bottom: 100%; margin-bottom: 6px; font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: .04em; background: rgba(18, 18, 18, .55); color: var(--flash-light); padding: 3px 6px; transition: background-color var(--t-fast), opacity var(--t-fast); }
+.cell.lower b { top: 8px; left: 4px; bottom: auto; margin-bottom: 0; }
 .cell.on { border-color: var(--ink); transform: none; }
+.cell.on:not(.empty) { outline: 1px solid var(--flash-light); outline-offset: -3px; }
 .cell.on b { background: var(--ink); }
 .cell.empty b { opacity: 0; background: var(--flash-light); color: var(--ink); }
 .cell.empty.on { border-style: dashed; border-color: var(--flash-light); }
@@ -126,6 +128,7 @@
   .stamp-sel-bottom { bottom: 28px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .cell, .cell b { transition: none; }
   .stamp, .stamp-card, .stamp-face, .stamp-pm, .stamp.used .stamp-pm { transition: none; }
   .stamp-sheet.thud { animation: none; }
 }
