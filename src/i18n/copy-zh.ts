@@ -164,103 +164,103 @@ export const zh = {
 
   notes: {
     // 爪印按钮，读屏念的（还没按）：「Leave a paw print: I finished this」
-    pawLeave: ``,
+    pawLeave: `留下爪印：表示已读完`,
     // 爪印按钮，读屏念的（已经按过）：「Your paw print is on the line. Press again to take it back.」
-    pawRemove: ``,
+    pawRemove: `你的爪印已留在这条线上，再按一次收回。`,
     // 猫旁边的一句，还没按爪印时：「Finished reading?」
-    finishedReading: ``,
+    finishedReading: `读到这里了？`,
     // 猫旁边的一句，按了爪印以后：「Thanks for reading.」
-    thanksReading: ``,
+    thanksReading: `谢谢阅读。`,
     // 人数那行，还没有人按：「No paws yet. Tap the empty one.」
-    noPaws: ``,
+    noPaws: `还没有爪印，点一下空爪印。`,
     // 人数那行，你是第一个：「Yours is the first paw on the line.」
-    firstPaw: ``,
+    firstPaw: `你是线上第一个留爪印的人。`,
     // 人数那行，只有一个人：「{count} paw on the line. Tap the empty one.」
-    onePaw: ``,
+    onePaw: `线上已有 {count} 个爪印，点一下空爪印。`,
     // 人数那行，包括你在内：「{count} paws on the line, yours included.」
-    pawsIncludingYours: ``,
+    pawsIncludingYours: `线上已有 {count} 个爪印，其中有你的。`,
     // 人数那行，好几个人、你还没按：「{count} paws on the line. Tap the empty one.」
-    pawsOnLine: ``,
+    pawsOnLine: `线上已有 {count} 个爪印，点一下空爪印。`,
     // 撤回爪印时，等服务器回话：「Taking it back…」
-    pawTakingBack: ``,
+    pawTakingBack: `正在收回……`,
     // 按下爪印后，等服务器回话：「Saving your paw print…」
-    pawSaving: ``,
+    pawSaving: `正在保存爪印……`,
     // 爪印没存上，人数下面：「Couldn’t save your paw print. Try again.」
-    pawSaveFailed: ``,
+    pawSaveFailed: `爪印没存上，再试一次。`,
     // 爪印没存上而人已经滚走，屏幕底部的提示：「Your paw print didn’t save.」
-    pawNotSaved: ``,
+    pawNotSaved: `刚才的爪印没存上。`,
     // 邮箱输入框下面的小字：「Only to send a one-time code. Never shown.」
-    emailPrivacy: ``,
+    emailPrivacy: `只用来发一次性验证码，不会公开。`,
     // 还没有留言：「No notes yet.」
-    notesEmpty: ``,
+    notesEmpty: `还没有留言。`,
     // 留言加载失败：「Couldn’t load notes.」
-    notesLoadFailed: ``,
+    notesLoadFailed: `留言没加载出来。`,
     // 留言加载中：「Loading notes…」
-    notesLoading: ``,
+    notesLoading: `正在加载留言……`,
     // 「Earlier notes」加载失败，按钮上：「Couldn’t load. Try again.」
-    earlierLoadFailed: ``,
+    earlierLoadFailed: `没加载出来，再试一次。`,
     // 连不上服务器：「Couldn’t reach the server. Try again.」
-    network: ``,
+    network: `连不上服务器，再试一次。`,
     // 操作太频繁：「Too many tries. Wait a while, then try again.」
-    rateLimited: ``,
+    rateLimited: `操作太频繁，等一会儿再试。`,
     // 邮箱验证码不对：「That code doesn’t match. Check the email and try again.」
-    codeInvalid: ``,
+    codeInvalid: `验证码不对，看看邮件再试。`,
     // 邮箱验证暂时不可用：「Email codes aren’t available right now. Try again later.」
-    emailUnavailable: ``,
+    emailUnavailable: `邮箱验证暂时不可用，稍后再试。`,
     // 公众号验证暂时不可用：「WeChat verification isn’t available right now. Try again later.」
-    wechatUnavailable: ``,
+    wechatUnavailable: `公众号验证暂时不可用，稍后再试。`,
     // 还没做完人机验证：「Finish the check above first.」
-    turnstileRequired: ``,
+    turnstileRequired: `先完成上面的人机验证。`,
     // 人机验证没通过：「The check didn’t pass. Try it again.」
-    turnstileFailed: ``,
+    turnstileFailed: `人机验证没过，再试一次。`,
     // 验证过期了，要重新验证：「Your verification expired. Verify again to post.」
-    verificationRequired: ``,
+    verificationRequired: `验证已过期，重新验证后再发。`,
     // 其他出错：「Something went wrong. Try again.」
-    unknownError: ``,
+    unknownError: `出了点问题，再试一次。`,
     // 昵称长度不对：「Use 2 to 20 characters.」
-    nameLength: ``,
+    nameLength: `昵称写 2 到 20 个字。`,
     // 留言太短：「Write at least 2 characters.」
-    contentShort: ``,
+    contentShort: `至少写 2 个字。`,
     // 留言太长：「Use no more than 800 characters.」
-    contentLong: ``,
+    contentLong: `最多写 800 个字。`,
     // 没填邮箱：「Enter an email so we can send a code.」
-    emailRequired: ``,
+    emailRequired: `填一下邮箱，好给你发验证码。`,
     // 邮箱格式不对：「That email doesn’t look right.」
-    emailInvalid: ``,
+    emailInvalid: `这个邮箱格式好像不对。`,
     // 没填 6 位验证码：「Enter the 6-digit code.」
-    codeRequired: ``,
+    codeRequired: `填一下 6 位验证码。`,
     // 邮箱验证码不对（提示看最新一封）：「That code doesn’t match. Check the latest email.」
-    latestCodeInvalid: ``,
+    latestCodeInvalid: `验证码不对，看看最新那封邮件。`,
     // 验证码已发到哪个邮箱：「Sent to {email}」
-    codeSent: ``,
+    codeSent: `已发到 {email}`,
     // 重发后的验证码发到哪个邮箱：「New code sent to {email}」
-    codeResent: ``,
+    codeResent: `新验证码已发到 {email}`,
     // 「Email / WeChat」切换，读屏念的：「Choose a verification method」
-    verificationMethods: ``,
+    verificationMethods: `选择验证方式`,
     // 正在查有哪些验证方式：「Checking available verification methods…」
-    methodsLoading: ``,
+    methodsLoading: `正在查看可用的验证方式……`,
     // 两种验证都不可用，评论暂时关闭：「Comments are temporarily closed.」
-    commentsClosed: ``,
+    commentsClosed: `留言暂时关闭。`,
     // 已经验证过，可以直接发：「You’re verified and ready to post.」
-    verificationReady: ``,
+    verificationReady: `已经验证过了，可以直接发布。`,
     // 公众号面板：怎么验证：「Follow the WeChat official account and send it these 6 digits.」
-    wechatInstructions: ``,
+    wechatInstructions: `关注公众号，把这 6 位数字发过去就行。`,
     // 公众号面板：手机上怎么扫码：「In WeChat, press and hold the QR code, or save it and scan it from your album.」
-    wechatMobile: ``,
+    wechatMobile: `微信里长按二维码识别，或保存到相册再扫。`,
     // 公众号面板：6 位码，读屏念的：「6-digit WeChat verification code」
-    wechatCodeLabel: ``,
+    wechatCodeLabel: `6 位微信验证码`,
     // 公众号面板：正在拿码：「Getting a verification code…」
-    wechatStarting: ``,
+    wechatStarting: `正在获取验证码……`,
     // 公众号面板：等你把码发过去：「Waiting for your message to the WeChat official account…」
-    wechatWaiting: ``,
+    wechatWaiting: `正在等你把验证码发给公众号……`,
     // 公众号面板：码过期了：「This code has expired. Get a new code to continue.」
-    wechatExpired: ``,
+    wechatExpired: `验证码过期了，重新获取一个再继续。`,
     // 公众号面板：按了发布、还没验证：「Send the code to the WeChat official account. Your note will post automatically once it is received.」
-    wechatQueued: ``,
+    wechatQueued: `把验证码发给公众号，收到后留言会自动发出。`,
     // 公众号面板：复制成功：「Code copied.」
-    wechatCopied: ``,
+    wechatCopied: `验证码已复制。`,
     // 公众号面板：复制失败：「Couldn’t copy. Select the 6-digit code above.」
-    wechatCopyFailed: ``,
+    wechatCopyFailed: `没复制成功，手动选中上面的 6 位数字就行。`,
   },
 
   // ── 搜索结果和分享卡片里的一句话简介（网页上看不到）───
