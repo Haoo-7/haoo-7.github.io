@@ -127,6 +127,15 @@ describe('handleApiRequest', () => {
 });
 
 describe('独立 API 与 CORS', () => {
+  it('serves the empty Now list without a visitor ID and with allowlisted CORS', async () => {
+    const { context } = createFixture();
+    const response = await handleApiRequest(apiRequest('/api/now', { headers: { Origin: ORIGIN } }), context);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBe(ORIGIN);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(await response.json()).toEqual({ success: true, data: { updatedAt: null, entries: [] } });
+  });
+
   it.each([ORIGIN, 'http://localhost:4321', 'http://127.0.0.1:4321'])('允许默认来源 %s', async (origin) => {
     const { context } = createFixture();
     const response = await handleApiRequest(apiRequest('/api/comments/verification/status', { headers: { Origin: origin } }), context);

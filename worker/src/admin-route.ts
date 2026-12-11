@@ -2,6 +2,7 @@ import { authenticateAdmin, isLocalAdminMode, type AdminAuthConfig } from './adm
 import { AdminModerationHandler, type AdminRepository } from './admin-handler';
 import { ADMIN_CSP, renderAdminPage } from './admin-page';
 import { ModerateCommentInputSchema, ModerationStatusSchema } from './contracts/engagement';
+import { AdminNowHandler, type NowRepository } from './now-handler';
 
 const moderationErrorStatus = { NOT_FOUND: 404, MODERATION_CONFLICT: 409, DATABASE_ERROR: 500 };
 
@@ -30,6 +31,7 @@ export async function handleAdminRequest(
   request: Request,
   url: URL,
   authConfig: AdminAuthConfig,
+  nowRepository: NowRepository,
   repository?: AdminRepository,
 ): Promise<Response> {
   const isPage = request.method === 'GET' && url.pathname === '/admin';
@@ -43,6 +45,19 @@ export async function handleAdminRequest(
     }, { status: 401 });
   }
   if (isPage) return renderAdminPage(false);
+
+  if (url.pathname === '/api/admin/now/reorder' && request.method === 'POST') {
+    return new AdminNowHandler(nowRepository).reorder(request);
+  }
+  if (url.pathname === '/api/admin/now') {
+    if (request.method === 'GET') return new AdminNowHandler(nowRepository).list(url);
+    if (request.method === 'POST') return new AdminNowHandler(nowRepository).create(request);
+  }
+  const nowMatch = url.pathname.match(/^\/api\/admin\/now\/([0-9]+)$/);
+  if (nowMatch) {
+    if (request.method === 'PATCH') return new AdminNowHandler(nowRepository).update(request, nowMatch[1]);
+    if (request.method === 'DELETE') return new AdminNowHandler(nowRepository).delete(nowMatch[1]);
+  }
 
   const commentsMatch = url.pathname.match(/^\/api\/admin\/comments(?:\/([0-9]+))?$/);
   if (!commentsMatch) return notFound();

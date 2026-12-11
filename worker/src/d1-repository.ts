@@ -8,6 +8,15 @@ import type {
 import { renderSafeMarkdown } from './verification';
 import type { AdminRepository, ModerationCommand, ModerationComment } from './admin-handler';
 import {
+  NowEntrySchema,
+  type CreateNowEntryInput,
+  type NowEntry,
+  type NowList,
+  type NowListStatus,
+  type ReorderNowEntriesInput,
+  type UpdateNowEntryInput,
+} from './contracts/now';
+import {
   wechatVerificationLimits,
   type WechatChallengeRecord,
   type WechatVerificationRepository,
@@ -54,8 +63,102 @@ interface AdminCommentRow {
   created_at: string;
 }
 
+interface NowRow {
+  id: number;
+  category: string;
+  tags: string;
+  body: string;
+  link_url: string | null;
+  link_label: string | null;
+  pinned: number;
+  status: string;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+function toNowEntry(row: NowRow): NowEntry {
+  return NowEntrySchema.parse({
+    id: row.id,
+    category: row.category,
+    tags: JSON.parse(row.tags),
+    text: row.body,
+    linkUrl: row.link_url,
+    linkLabel: row.link_label,
+    pinned: row.pinned === 1,
+    status: row.status,
+    sortOrder: row.sort_order,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  });
+}
+
+const NOW_TIMESTAMP = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
+
 export class D1EngagementRepository implements ApiRepository, EmailVerificationRepository, AdminRepository, WechatVerificationRepository {
   constructor(private readonly database: D1Database) {}
+
+  async listNowEntries(status: NowListStatus, limit = -1): Promise<NowList> {
+    const filter = status === 'all' ? '' : 'WHERE status = ?';
+    const bindings = status === 'all' ? [] : [status, status];
+    const { results } = await this.database.prepare(`
+      SELECT *, (SELECT MAX(updated_at) FROM now_entries ${filter}) AS latest_update
+      FROM now_entries ${filter}
+      ORDER BY pinned DESC, sort_order ASC, id DESC
+      LIMIT ?
+    `).bind(...bindings, limit).all<NowRow & { latest_update: string }>();
+    return { updatedAt: results[0]?.latest_update ?? null, entries: results.map(toNowEntry) };
+  }
+
+  async createNowEntry(input: CreateNowEntryInput): Promise<NowEntry> {
+    const row = await this.database.prepare(`
+      INSERT INTO now_entries (category, tags, body, link_url, link_label, pinned, sort_order)
+      VALUES (?, ?, ?, ?, ?, ?, (SELECT COALESCE(MIN(sort_order), 0) - 1 FROM now_entries))
+      RETURNING *
+    `).bind(input.category, JSON.stringify(input.tags), input.text, input.linkUrl ?? null,
+      input.linkLabel ?? null, Number(input.pinned)).first<NowRow>();
+    if (!row) throw new Error('D1 did not return the created Now entry.');
+    return toNowEntry(row);
+  }
+
+  async updateNowEntry(id: number, input: UpdateNowEntryInput): Promise<NowEntry | null> {
+    const fields = [
+      ['category', input.category],
+      ['tags', input.tags === undefined ? undefined : JSON.stringify(input.tags)],
+      ['body', input.text],
+      ['link_url', input.linkUrl],
+      ['link_label', input.linkLabel],
+      ['pinned', input.pinned === undefined ? undefined : Number(input.pinned)],
+      ['status', input.status],
+    ] as const;
+    const changes = fields.filter(([, value]) => value !== undefined);
+    const assignments = changes.map(([column]) => `${column} = ?`);
+    assignments.push(`updated_at = ${NOW_TIMESTAMP}`);
+    const row = await this.database.prepare(`
+      UPDATE now_entries SET ${assignments.join(', ')} WHERE id = ? RETURNING *
+    `).bind(...changes.map(([, value]) => value), id).first<NowRow>();
+    return row ? toNowEntry(row) : null;
+  }
+
+  async reorderNowEntries({ status, ids }: ReorderNowEntriesInput): Promise<NowEntry[] | null> {
+    // Check the whole set in the same statement so no concurrent status change can cause a partial reorder.
+    const { results } = await this.database.prepare(`
+      WITH requested AS (SELECT key AS position, value AS entry_id FROM json_each(?))
+      UPDATE now_entries
+      SET sort_order = (SELECT position FROM requested WHERE entry_id = now_entries.id),
+          updated_at = ${NOW_TIMESTAMP}
+      WHERE status = ? AND id IN (SELECT entry_id FROM requested)
+        AND (SELECT COUNT(*) FROM now_entries WHERE status = ? AND id IN (SELECT entry_id FROM requested))
+          = (SELECT COUNT(*) FROM requested)
+      RETURNING *
+    `).bind(JSON.stringify(ids), status, status).all<NowRow>();
+    return results.length ? results.map(toNowEntry).sort((a, b) => a.sortOrder - b.sortOrder) : null;
+  }
+
+  async deleteNowEntry(id: number): Promise<boolean> {
+    const result = await this.database.prepare('DELETE FROM now_entries WHERE id = ?').bind(id).run();
+    return (result.meta.changes ?? 0) > 0;
+  }
 
   async getEngagement(input: VisitorCommand): Promise<EngagementData> {
     const [views, likes, liked, commentRows] = await Promise.all([

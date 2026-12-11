@@ -22,6 +22,7 @@ import { handleAdminRequest, isAdminPath, withAdminHeaders } from './admin-route
 import { isBrowserApi, withCors } from './cors';
 import { handleWechatRequest } from './wechat-handler';
 import { WechatVerificationHandler, type WechatVerificationRepository } from './wechat-verification-handler';
+import { NowHandler, type NowRepository } from './now-handler';
 
 const MUSIC_PLAYLIST_ID = '2794581085';
 const DEFAULT_METING_API_PRIMARY_URL = 'https://api.injahow.cn/meting/';
@@ -31,7 +32,8 @@ export interface ApiRepository extends
   EngagementReaderRepository,
   RecordViewRepository,
   LikeRepository,
-  CommentRepository {}
+  CommentRepository,
+  NowRepository {}
 
 export interface ApiContext {
   repository: ApiRepository;
@@ -90,7 +92,7 @@ export async function handleApiRequest(request: Request, context: ApiContext): P
         localToken: context.localAdminToken,
         teamDomain: context.accessTeamDomain,
         audience: context.accessAudience,
-      }, context.adminRepository);
+      }, context.repository, context.adminRepository);
     } else {
       response = request.method === 'OPTIONS' && isBrowserApi(url.pathname)
         ? new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } })
@@ -111,6 +113,9 @@ function wechatVerificationHandler(context: ApiContext): WechatVerificationHandl
 
 async function routeApiRequest(request: Request, context: ApiContext): Promise<Response> {
   const url = new URL(request.url);
+  if (request.method === 'GET' && url.pathname === '/api/now') {
+    return new NowHandler(context.repository).listPublic();
+  }
   const visitor = VisitorCommandSchema.shape.visitorId.safeParse(request.headers.get('X-Visitor-Id'));
   if (!visitor.success && request.method === 'POST' && (
     /^\/api\/posts\/[^/]+\/(view|like|comments)$/.test(url.pathname)

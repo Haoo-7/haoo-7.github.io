@@ -79,8 +79,24 @@ async function accessSigner() {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('admin routes', () => {
+  it('creates Now entries after loopback admin authentication and normalizes input', async () => {
+    const { context } = createFixture({ localAdminEnabled: true, localAdminToken: 'test-token' });
+    const response = await handleApiRequest(request(localUrl, '/api/admin/now', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: '  Reading today  ', tags: [' paper ', '', 'paper'], linkUrl: ' ', linkLabel: ' ' }),
+    }), context);
+    expect(response.status).toBe(201);
+    expectAdminHeaders(response);
+    expect(await response.json()).toEqual({ success: true, data: { entry: {
+      id: 1, category: 'Life', tags: ['paper'], text: 'Reading today', linkUrl: null,
+      linkLabel: null, pinned: false, status: 'live', sortOrder: -1,
+      createdAt: expect.any(String), updatedAt: expect.any(String),
+    } } });
+  });
+
   it('生产缺少 Access 时拒绝页面和 API，包括 Host 伪造和仅配置本地 token', async () => {
-    for (const path of ['/admin', '/api/admin/comments']) {
+    for (const path of ['/admin', '/api/admin/comments', '/api/admin/now', '/api/admin/now/reorder', '/api/admin/now/1']) {
       for (const host of [productionUrl, localUrl]) {
         const response = await worker.fetch(request(host, path, {
           headers: { Host: 'localhost', Authorization: 'Bearer test-token' },
@@ -99,19 +115,40 @@ describe('admin routes', () => {
     expect(html).not.toContain('id="token-form"');
 
     const { repository, context } = adminFixture();
-    const response = await handleApiRequest(request(productionUrl, '/api/admin/comments?status=rejected&cursor=19', { headers }), {
+    const accessContext = {
       ...context, environment: 'production', accessTeamDomain: teamDomain, accessAudience: audience,
-    });
+    } as const;
+    const response = await handleApiRequest(request(productionUrl, '/api/admin/comments?status=rejected&cursor=19', { headers }), accessContext);
     expect(response.status).toBe(200);
     expectAdminHeaders(response);
     expect(repository.listComments).toHaveBeenCalledWith({ status: 'rejected', limit: 20, cursor: 19 });
     expect(fetchJwks).toHaveBeenCalledTimes(2);
     expect(fetchJwks).toHaveBeenCalledWith(`${teamDomain}/cdn-cgi/access/certs`);
+    const now = await handleApiRequest(request(productionUrl, '/api/admin/now', { headers }), accessContext);
+    expect(now.status).toBe(200);
+    expectAdminHeaders(now);
+    expect(await now.json()).toEqual({ success: true, data: { updatedAt: null, entries: [] } });
 
     const legacyResponse = await worker.fetch(request(productionUrl, '/admin', { headers }), {
       DB: database, CF_ACCESS_TEAM_DOMAIN: teamDomain, CF_ACCESS_AUD: audience,
     });
     expect(legacyResponse.status).toBe(200);
+  });
+
+  it('keeps Now preflights closed and only routes decimal item IDs', async () => {
+    const { context } = createFixture({ localAdminEnabled: true, localAdminToken: 'test-token' });
+    const headers = { Authorization: 'Bearer test-token' };
+    for (const [method, path, status] of [
+      ['OPTIONS', '/api/admin/now', 404],
+      ['PATCH', '/api/admin/now/reorder', 404],
+      ['DELETE', '/api/admin/now/1.0', 404],
+      ['DELETE', '/api/admin/now/0', 400],
+      ['DELETE', '/api/admin/now/9007199254740992', 400],
+    ] as const) {
+      const response = await handleApiRequest(request(localUrl, path, { method, headers }), context);
+      expect(response.status).toBe(status);
+      expectAdminHeaders(response);
+    }
   });
 
   it('配置 Access 后，无断言、签名无效、过期或 audience 不匹配均不能退回本地 token', async () => {
@@ -181,6 +218,30 @@ describe('admin routes', () => {
     expect(patch.status).toBe(200);
     expectAdminHeaders(patch);
     expect(repository.moderateComment).toHaveBeenCalledWith({ commentId: 10, adminId: 'local-admin', action: 'delete' });
+  });
+
+  it('管理页同时提供 Now 编辑台，且全程不使用 innerHTML 与外链脚本', async () => {
+    const env = { DB: database, LOCAL_ADMIN_ENABLED: 'true', LOCAL_ADMIN_TOKEN: 'test-token' };
+    const html = await expectAdminPage(await worker.fetch(request(localUrl, '/admin'), env));
+    expect(html).toContain('data-view="comments" aria-pressed="true">Comment review</button>');
+    expect(html).toContain('data-view="now" aria-pressed="false">Now</button>');
+    expect(html).toContain('data-status="live" aria-pressed="true">Live</button>');
+    expect(html).toContain('data-status="archived" aria-pressed="false">Archived</button>');
+    expect(html).toContain('New entry');
+    expect(html).toContain('Link (optional)');
+    expect(html).toContain('Pin to top of the Now strip');
+    expect(html).toContain('0 / 200');
+    expect(html).toContain("const nowApi = '/api/admin/now'");
+    expect(html).toContain("adminFetch(nowApi + '/reorder'");
+    expect(html).toContain("method: 'DELETE'");
+    expect(html).toContain('Delete permanently');
+    expect(html).toContain('event.preventDefault()');
+    expect(html).not.toMatch(/\.innerHTML|window\.confirm|<script[^>]+src=/);
+
+    const production = await expectAdminPage(await worker.fetch(request(productionUrl, '/admin', {
+      headers: { 'Cf-Access-Jwt-Assertion': await (await accessSigner()).sign() },
+    }), { DB: database, ACCESS_TEAM_DOMAIN: teamDomain, ACCESS_AUDIENCE: audience }));
+    expect(production).not.toContain('id="token-form"');
   });
 
   it('管理员路径的 OPTIONS、未匹配路径、校验失败和异常均无 CORS', async () => {

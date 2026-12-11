@@ -64,7 +64,7 @@ describe('D1 公众号仓储 SQL', () => {
   });
   afterEach(() => sqlite.close());
 
-  it('四个迁移可执行，新挑战表含指定字段与三个索引', () => {
+  it('迁移可执行，新挑战表含指定字段与三个索引', () => {
     const columns = sqlite.prepare('PRAGMA table_info(wechat_verification_challenges)').all();
     expect(columns.map((row) => row.name)).toEqual(['challenge_digest', 'code', 'visitor_id', 'identity_hmac', 'expires_at', 'created_at']);
     const indexes = sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'wechat_challenges_%'").all();
@@ -153,26 +153,246 @@ describe('D1 公众号仓储 SQL', () => {
   });
 });
 
+describe('D1 Now routes', () => {
+  let sqlite;
+  let env;
+  const adminPath = '/api/admin/now';
+  const origin = 'https://haoo-7.github.io';
+
+  function admin(path = '', method = 'GET', body) {
+    return worker.fetch(new Request(`http://localhost:8787${adminPath}${path}`, {
+      method, headers: { Authorization: 'Bearer fixture-admin', Origin: origin, 'Content-Type': 'application/json' },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    }), env);
+  }
+
+  function publicList(requestOrigin = origin) {
+    return worker.fetch(apiRequest('/api/now', { headers: { Origin: requestOrigin } }), env);
+  }
+
+  async function create(text, fields = {}) {
+    const response = await admin('', 'POST', { text, ...fields });
+    expect(response.status).toBe(201);
+    return (await response.json()).data.entry;
+  }
+
+  async function entries(response) {
+    expect(response.status).toBe(200);
+    return (await response.json()).data.entries;
+  }
+
+  beforeEach(() => {
+    sqlite = openDatabase();
+    env = { DB: sqliteD1(sqlite), LOCAL_ADMIN_ENABLED: 'true', LOCAL_ADMIN_TOKEN: 'fixture-admin' };
+  });
+  afterEach(() => sqlite.close());
+
+  it('creates at the front, patches only supplied fields, archives, restores and permanently deletes', async () => {
+    const first = await create('Sketching', { category: 'Making', tags: [' ink ', '', 'ink'], pinned: true,
+      linkUrl: ' /writing/sketch ', linkLabel: ' Sketchbook ' });
+    const second = await create('Reading');
+    expect(first).toMatchObject({
+      id: 1, category: 'Making', tags: ['ink'], text: 'Sketching', linkUrl: '/writing/sketch', linkLabel: 'Sketchbook',
+      pinned: true, status: 'live', sortOrder: -1,
+    });
+    expect(first.createdAt).toBe(new Date(first.createdAt).toISOString());
+    expect(first.updatedAt).toBe(first.createdAt);
+    expect(second).toMatchObject({ sortOrder: -2, linkUrl: null, linkLabel: null });
+    expect((await entries(await publicList())).map(({ id }) => id)).toEqual([first.id, second.id]);
+
+    sqlite.prepare('UPDATE now_entries SET updated_at = ? WHERE id = ?').run('2020-01-01T00:00:00.000Z', first.id);
+    const archived = await admin(`/${first.id}`, 'PATCH', { text: 'Sketched', pinned: false, linkUrl: null, status: 'archived' });
+    expect(archived.status).toBe(200);
+    const archivedEntry = (await archived.json()).data.entry;
+    expect(archivedEntry).toMatchObject({
+      ...first, text: 'Sketched', pinned: false, linkUrl: null, status: 'archived', updatedAt: expect.any(String),
+    });
+    expect(archivedEntry.updatedAt > '2020-01-01T00:00:00.000Z').toBe(true);
+    expect((await publicList().then((response) => response.json())).data).toEqual({
+      updatedAt: second.updatedAt, entries: [second],
+    });
+    expect(await entries(await admin('?status=archived'))).toEqual([archivedEntry]);
+    expect(await entries(await admin('?status=all'))).toEqual([second, archivedEntry]);
+    expect((await admin(`/${first.id}`, 'PATCH', { status: 'live' })).status).toBe(200);
+    expect((await entries(await admin())).map(({ id }) => id)).toEqual([second.id, first.id]);
+
+    const removed = await admin(`/${first.id}`, 'DELETE');
+    expect(removed.status).toBe(200);
+    expect(await removed.json()).toEqual({ success: true, data: { deleted: true } });
+    expect(await entries(await admin('?status=all'))).toEqual([second]);
+    for (const response of [await admin(`/${first.id}`, 'DELETE'), await admin(`/${first.id}`, 'PATCH', { text: 'Gone' })]) {
+      expect(response.status).toBe(404);
+      expect(await response.json()).toMatchObject({ success: false, error: { code: 'NOT_FOUND' } });
+    }
+  });
+
+  it('reorders atomically, rejects missing and wrong-status IDs, and still gives pinned entries precedence', async () => {
+    const first = await create('First', { pinned: true });
+    const second = await create('Second');
+    const third = await create('Third');
+    const archived = await create('Archived');
+    await admin(`/${archived.id}`, 'PATCH', { status: 'archived' });
+    const order = [second.id, third.id, first.id];
+    const reordered = await entries(await admin('/reorder', 'POST', { ids: order }));
+    expect(reordered.map(({ id, sortOrder }) => [id, sortOrder])).toEqual([
+      [second.id, 0], [third.id, 1], [first.id, 2],
+    ]);
+    const prior = await entries(await admin('?status=all'));
+    expect(prior.map(({ id }) => id)).toEqual([first.id, archived.id, second.id, third.id]);
+    for (const ids of [[third.id, 999], [third.id, archived.id], [third.id, third.id], [third.id, 0]]) {
+      const response = await admin('/reorder', 'POST', { ids });
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ success: false, error: { code: 'VALIDATION_ERROR' } });
+      expect(await entries(await admin('?status=all'))).toEqual(prior);
+    }
+    const archiveOrder = await entries(await admin('/reorder', 'POST', { status: 'archived', ids: [archived.id] }));
+    expect(archiveOrder).toMatchObject([{ id: archived.id, sortOrder: 0 }]);
+    expect((await entries(await publicList())).map(({ id }) => id)).toEqual([first.id, second.id, third.id]);
+  });
+
+  it('returns at most 50 live entries but takes updatedAt from all live entries, with id as the final tiebreak', async () => {
+    sqlite.exec(`
+      WITH RECURSIVE numbers(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM numbers WHERE n < 52)
+      INSERT INTO now_entries (body, updated_at)
+      SELECT 'Fixture', CASE WHEN n = 1 THEN '2030-01-01T00:00:00.000Z' ELSE '2026-01-01T00:00:00.000Z' END
+      FROM numbers;
+      INSERT INTO now_entries (body, status, updated_at) VALUES ('Hidden', 'archived', '2031-01-01T00:00:00.000Z');
+    `);
+    const response = await publicList();
+    expect(response.status).toBe(200);
+    const { data } = await response.json();
+    expect(data.updatedAt).toBe('2030-01-01T00:00:00.000Z');
+    expect(data.entries.map(({ id }) => id)).toEqual(Array.from({ length: 50 }, (_, index) => 52 - index));
+    expect(await entries(await admin())).toHaveLength(52);
+  });
+
+  it('blocks unsafe links before persistence and exposes CORS only on the public endpoint', async () => {
+    const first = await create('Reading', { linkUrl: 'https://example.org' });
+    for (const linkUrl of ['javascript:alert(1)', 'data:text/html,text', '//example.org', '/\\example.org']) {
+      const response = await admin(`/${first.id}`, 'PATCH', { linkUrl });
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+    }
+    const publicResponse = await publicList();
+    expect(publicResponse.headers.get('Access-Control-Allow-Origin')).toBe(origin);
+    expect(publicResponse.headers.get('Cache-Control')).toBe('no-store');
+    expect(await entries(publicResponse)).toEqual([first]);
+    expect((await publicList('https://other.example')).headers.has('Access-Control-Allow-Origin')).toBe(false);
+    const authorized = await admin();
+    expect(authorized.status).toBe(200);
+    expect(authorized.headers.has('Access-Control-Allow-Origin')).toBe(false);
+    const unauthorized = await worker.fetch(apiRequest(adminPath, { headers: { Origin: origin } }), env);
+    expect(unauthorized.status).toBe(401);
+    expect(unauthorized.headers.has('Access-Control-Allow-Origin')).toBe(false);
+    expect(await unauthorized.json()).toMatchObject({ error: { code: 'ADMIN_UNAUTHORIZED' } });
+  });
+
+  it('编辑同一条时列表 Pin/Unpin 同步右侧勾选，保存后置顶与未保存正文同时生效', async () => {
+    const created = await create('原始近况');
+    const page = await worker.fetch(new Request('http://localhost:8787/admin'), env);
+    const pageFetch = (path, init) => worker.fetch(new Request('http://localhost:8787' + path, init), env);
+    const { querySelector } = mountAdminPage(await page.text(), pageFetch);
+    const settle = () => expect.poll(() => querySelector('#review').ariaBusy, { timeout: 5000 }).toBe('false');
+    const row = () => querySelector('#now-entries').children[0];
+    const action = (act) => row().children[2].children.find((button) => button.dataset.act === act);
+    const save = () => querySelector('#now-editor').dispatch('submit', { preventDefault() {} });
+    const persisted = async () => (await entries(await admin()))[0];
+
+    await settle();
+    querySelector('#views').children.find((button) => button.dataset.view === 'now').click();
+    await settle();
+    expect(querySelector('#now-entries').children).toHaveLength(1);
+
+    action('edit').click();
+    expect(querySelector('#now-pin').checked).toBe(false);
+    expect(querySelector('#now-text').value).toBe('原始近况');
+    querySelector('#now-text').value = '未保存的新文本';
+
+    action('pin').click();
+    await settle();
+    expect(querySelector('#now-pin').checked).toBe(true);
+    expect(querySelector('#now-text').value).toBe('未保存的新文本');
+    expect(querySelector('#now-editor-sub').textContent).toContain('#' + created.id + ' · updated ');
+    expect(action('pin').textContent).toBe('Unpin');
+
+    save();
+    await settle();
+    await expect.poll(persisted, { timeout: 5000 }).toMatchObject({ id: created.id, text: '未保存的新文本', pinned: true });
+
+    action('pin').click();
+    await settle();
+    expect(querySelector('#now-pin').checked).toBe(false);
+    expect(querySelector('#now-text').value).toBe('未保存的新文本');
+    expect(action('pin').textContent).toBe('Pin');
+
+    save();
+    await settle();
+    await expect.poll(persisted, { timeout: 5000 }).toMatchObject({ id: created.id, text: '未保存的新文本', pinned: false });
+  });
+});
+
 // Execute the rendered script with a minimal DOM so the action and error path run together.
 function mountAdminPage(html, fetch) {
-  function element() {
+  // 只支持脚本真正用到的三种选择器：标签、[data-*="…"]、.class，可带 :not(:disabled) 与后代组合。
+  function matches(node, selector) {
+    const simple = selector.replace(':not(:disabled)', '');
+    if (selector.includes(':not(:disabled)') && node.disabled) return false;
+    const tag = simple.match(/^[a-z]+/)?.[0];
+    if (tag && node.tagName !== tag) return false;
+    const attribute = simple.match(/\[data-([a-z]+)="([^"]+)"\]/);
+    if (attribute && String(node.dataset[attribute[1]]) !== attribute[2]) return false;
+    return [...simple.matchAll(/\.([a-z-]+)/g)]
+      .every(([, name]) => String(node.className || '').split(/\s+/).includes(name));
+  }
+
+  function find(node, parts) {
+    const [head, ...tail] = parts;
+    const found = [];
+    for (const child of node.children) {
+      if (matches(child, head)) found.push(...(tail.length ? find(child, tail) : [child]));
+      found.push(...find(child, parts));
+    }
+    return found;
+  }
+
+  const select = (node, selector) => find(node, selector.trim().split(/\s+/));
+
+  function element(tag = '') {
     const events = new Map();
     return {
-      children: [], hidden: false, textContent: '', value: '', removed: false,
+      tagName: String(tag).toLowerCase(),
+      children: [], dataset: {}, hidden: false, textContent: '', value: '', removed: false,
       addEventListener(type, callback) { events.set(type, callback); },
-      click() { events.get('click')(); },
+      click() { events.get('click')?.(); },
+      dispatch(type, event = {}) { events.get(type)?.(event); },
       append(...nodes) { this.children.push(...nodes); },
-      replaceChildren() { this.children = []; },
+      replaceChildren(...nodes) { this.children = [...nodes]; },
       remove() { this.removed = true; },
+      removeAttribute() {},
+      setAttribute() {},
+      contains() { return false; },
+      querySelector(selector) { return select(this, selector)[0] ?? null; },
+      querySelectorAll(selector) { return select(this, selector); },
       focus() {},
     };
   }
-  const ids = new Map(['#review-controls', '#status', '#comments', '#refresh', '#more', '#token-form', '#token', '#review', '#notice', '#error']
+  const ids = new Map(['#review-controls', '#status', '#comments', '#refresh', '#more', '#token-form', '#token', '#review', '#notice', '#error',
+    '#now', '#views', '.hero h1', '#hero-copy', '#hero-zh', '#folio-now',
+    '#now-controls', '#now-filters', '#now-entries', '#now-empty', '#now-status', '#now-new', '#now-editor',
+    '#now-editor-title', '#now-editor-sub', '#now-cat', '#now-tags', '#now-text', '#now-count',
+    '#now-link', '#now-label', '#now-pin', '#now-cancel']
     .map((id) => [id, element()]));
   const querySelector = (id) => ids.get(id);
   const fieldset = element();
   ids.get('#token-form').querySelector = () => fieldset;
+  for (const view of ['comments', 'now']) {
+    const button = element('button');
+    button.className = 'view';
+    button.dataset.view = view;
+    ids.get('#views').children.push(button);
+  }
   ids.set('#review-template', { content: { cloneNode: () => ({ querySelector }) } });
+  ids.set('#now-template', { content: { cloneNode: () => ({ querySelector }) } });
   const stored = new Map([['haoo-admin-local-token', 'fixture-admin']]);
   const script = html.match(/<script nonce="[^"]+">([\s\S]+)<\/script>/)?.[1];
   runInNewContext(script, {

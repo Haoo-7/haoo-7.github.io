@@ -1,4 +1,5 @@
 import type { ApiContext, ApiRepository } from '../index';
+import type { NowEntry } from '../contracts/now';
 import type { EmailCodeRecord, EmailSessionRecord, EmailVerificationRepository } from '../verification-handler';
 import { wechatVerificationLimits, type WechatChallengeRecord, type WechatVerificationRepository } from '../wechat-verification-handler';
 
@@ -12,7 +13,46 @@ export function createFixture(overrides: Partial<ApiContext> = {}) {
   const sessions = new Map<string, EmailSessionRecord>();
   const challenges = new Map<string, WechatChallengeRecord>();
   const starts = new Map<string, number[]>();
+  const nowEntries = new Map<number, NowEntry>();
+  let nextNowId = 1;
   const repository: ApiRepository & EmailVerificationRepository & WechatVerificationRepository = {
+    listNowEntries: async (status, limit) => {
+      const entries = [...nowEntries.values()].filter((entry) => status === 'all' || entry.status === status)
+        .sort((a, b) => Number(b.pinned) - Number(a.pinned) || a.sortOrder - b.sortOrder || b.id - a.id);
+      const updatedAt = entries.reduce<string | null>((latest, { updatedAt }) =>
+        latest === null || updatedAt > latest ? updatedAt : latest, null);
+      return { updatedAt, entries: entries.slice(0, limit) };
+    },
+    createNowEntry: async (input) => {
+      const time = new Date().toISOString();
+      const sortOrders = [...nowEntries.values()].map(({ sortOrder }) => sortOrder);
+      const entry: NowEntry = {
+        ...input, id: nextNowId++, status: 'live',
+        sortOrder: (sortOrders.length ? Math.min(...sortOrders) : 0) - 1,
+        linkUrl: input.linkUrl ?? null, linkLabel: input.linkLabel ?? null, createdAt: time, updatedAt: time,
+      };
+      nowEntries.set(entry.id, entry);
+      return entry;
+    },
+    updateNowEntry: async (id, input) => {
+      const existing = nowEntries.get(id);
+      if (!existing) return null;
+      const entry = { ...existing, ...input, updatedAt: new Date().toISOString() };
+      nowEntries.set(id, entry);
+      return entry;
+    },
+    reorderNowEntries: async ({ ids, status }) => {
+      const entries = ids.map((id) => nowEntries.get(id))
+        .filter((entry): entry is NowEntry => entry?.status === status);
+      if (entries.length !== ids.length || new Set(ids).size !== ids.length) return null;
+      const updatedAt = new Date().toISOString();
+      return entries.map((entry, sortOrder) => {
+        const updated = { ...entry, sortOrder, updatedAt };
+        nowEntries.set(updated.id, updated);
+        return updated;
+      });
+    },
+    deleteNowEntry: async (id) => nowEntries.delete(id),
     getEngagement: async () => ({ views: 4, likes: 2, liked: false, comments: [] }),
     recordView: async () => ({ views: 5, counted: true }),
     toggleLike: async () => ({ likes: 3, liked: true }),

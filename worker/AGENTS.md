@@ -2,7 +2,7 @@
 
 ## OVERVIEW
 
-独立部署的 Cloudflare Workers + D1 API，为 GitHub Pages 博客提供留言、点赞、阅读量和邮箱/公众号身份验证。不托管静态资源，不使用 cookie。完整请求与响应见 `API.md`。
+独立部署的 Cloudflare Workers + D1 API，为 GitHub Pages 博客提供留言、点赞、阅读量、邮箱/公众号身份验证和 About 页近况。不托管静态资源，不使用 cookie。完整请求与响应见 `API.md`。
 
 ## STRUCTURE
 
@@ -20,16 +20,20 @@ worker/
 │   ├── wechat-verification-handler.ts # 公众号挑战、限流与会话领取
 │   ├── wechat-handler.ts   # 微信签名、限长 XML 解析与被动回复
 │   ├── admin-handler.ts    # 评论审核
+│   ├── admin-route.ts      # 管理员鉴权后分发评论审核和近况管理请求
+│   ├── now-handler.ts      # 近况公开读取与管理操作
 │   ├── testing/fixtures.ts # 单元测试内存仓储
 │   ├── *.test.ts           # Vitest 单元测试
 │   ├── d1-repository.test.mjs # Node 内置 SQLite 集成测试
 │   └── contracts/          # Zod schema + TypeScript type
-│       └── engagement.ts   # 所有接口类型契约
+│       ├── engagement.ts   # 互动、身份验证与通用错误契约
+│       └── now.ts          # 近况输入、列表筛选与输出实体
 ├── migrations/             # D1 SQL 迁移
 │   ├── 0001_engagement.sql # 互动表与索引
 │   ├── 0002_comment_verification.sql # 邮箱验证码与评论会话
 │   ├── 0003_moderation_audit.sql # 审核日志
-│   └── 0004_wechat_verification.sql # 公众号挑战与索引
+│   ├── 0004_wechat_verification.sql # 公众号挑战与索引
+│   └── 0005_now_entries.sql # 近况条目与公开列表排序索引
 ├── wrangler.jsonc          # 独立 API、D1 绑定与每日清理
 ├── API.md                  # 前端请求、响应与错误约定
 ├── tsconfig.json           # 独立 tsconfig（不继承根 tsconfig）
@@ -46,7 +50,9 @@ worker/
 | 阅读量处理 | `src/engagement-handler.ts` |
 | 数据读取 | `src/reader-handler.ts` |
 | 数据库层 | `src/d1-repository.ts` |
-| 类型契约 | `src/contracts/engagement.ts` |
+| 类型契约 | `src/contracts/engagement.ts`、`src/contracts/now.ts` |
+| 近况读写与排序 | `src/now-handler.ts`、`src/d1-repository.ts` |
+| 管理员路由与鉴权 | `src/admin-route.ts`、`src/admin-auth.ts` |
 | 邮箱与会话 | `src/verification-handler.ts` |
 | 公众号挑战 | `src/wechat-verification-handler.ts` |
 | 微信回调 | `src/wechat-handler.ts` |
@@ -83,6 +89,7 @@ worker/
 - 邮箱 verify 和公众号 status 成功时，JSON 返回 90 天 `sessionToken`；前端自行保存。查询会话状态和发评论使用 `Authorization: Bearer <sessionToken>`，不发送 cookie，不启用跨域 credentials。
 - `ALLOWED_ORIGINS` 以逗号分隔，默认允许 `https://haoo-7.github.io`、`http://localhost:4321`、`http://127.0.0.1:4321`。精确匹配来源；不匹配时无 CORS 头。
 - `/api/*` 浏览器预检返回 204；`/api/wechat` 和 `/api/admin/*` 不开放 CORS 或浏览器预检。其他路径返回 JSON 404。
+- `GET /api/now` 不需要访客标识；`/api/admin/now*` 复用评论审核的管理员鉴权和响应头。
 
 ## WECHAT VERIFICATION
 

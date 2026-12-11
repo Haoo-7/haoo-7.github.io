@@ -28,6 +28,7 @@ API 与站点不同站。下列路径都以 API 域名为 base URL，站点仍�
 | `POST /api/posts/:slug/like` | 访客头 | 无 | `{"success":true,"data":{"likes":3,"liked":true}}` |
 | `POST /api/posts/:slug/comments` | 访客头、会话头、JSON | `{"displayName":"读者","content":"这是一条评论。","turnstileToken":"<turnstile-token>"}` | HTTP 201：`{"success":true,"data":{"comment":{"id":10,"displayName":"读者","content":"这是一条评论。","contentHtml":"<p>这是一条评论。</p>","createdAt":"2026-11-01T00:00:00.000Z"},"pending":true}}` |
 | `GET /api/music/playlist` | 无 | 无 | 沿用既有无 envelope 格式：`{"playlistId":"2794581085","tracks":[{"id":"99","title":"测试歌曲","artist":"测试歌手","cover":"https://cdn.example.com/cover.jpg","audioUrl":"https://cdn.example.com/song.mp3"}]}` |
+| `GET /api/now` | 无 | 无 | `{"success":true,"data":{"updatedAt":null,"entries":[]}}`；有数据时见「最近在忙」 |
 
 `slug` 为小写英文、数字和连字符，最长 100 字符；昵称 2–20 字符，评论 2–800 字符，不支持额外的 `website` 字段。生产环境评论要求 Turnstile，默认待审核；本地开发不要求 Turnstile 且立即通过。
 
@@ -106,3 +107,54 @@ API 与站点不同站。下列路径都以 API 域名为 base URL，站点仍�
 审核页提交列表中读到的 `expectedStatus`。评论状态已变化或评论已删除时返回 HTTP 409，错误码 `MODERATION_CONFLICT`，`recoverable: true`。页面提示点击 Refresh 重新读取当前筛选，冲突请求不写入审计。比较针对操作时的当前状态，无法识别状态改动后又恢复到原值或值未发生变化的操作。
 
 仅传 `action` 的现有调用仍可操作当前状态，评论不存在时返回 HTTP 404。每次执行的变更与审计在同一个 D1 batch 中提交或回滚。审计记录操作前的真实状态，删除时新状态为 `null`。
+
+## 最近在忙
+
+`GET /api/now` 不需要 `X-Visitor-Id`、会话或管理员权限。`/about/` 与 `/zh/about/` 读取同一份原文，不传语言参数。接口允许白名单 CORS，所有响应均为 `Cache-Control: no-store`。公开列表只返回 `live` 条目，最多 50 条；`updatedAt` 取**全部** `live` 条目的最大 `updatedAt`，不是列表第一条的日期。无已发布条目时返回 `{ "updatedAt": null, "entries": [] }`（在 `data` 内）。
+
+列表按 `pinned` 为 `true` 优先，再按 `sortOrder` 升序、`id` 降序。保留服务端排序；不要在前端按日期重排。HTTP 200 示例：
+
+```json
+{
+  "success": true,
+  "data": {
+    "updatedAt": "2026-12-11T12:30:00.000Z",
+    "entries": [
+      {
+        "id": 12,
+        "category": "Reading",
+        "tags": ["history", "notes"],
+        "text": "Reading a new book.",
+        "linkUrl": "/writing/reading-notes",
+        "linkLabel": "Reading notes",
+        "pinned": true,
+        "status": "live",
+        "sortOrder": -1,
+        "createdAt": "2026-12-11T12:00:00.000Z",
+        "updatedAt": "2026-12-11T12:30:00.000Z"
+      }
+    ]
+  }
+}
+```
+
+`id` 为正整数；`sortOrder` 为整数，可以为负；`createdAt`、`updatedAt` 为 ISO UTC 字符串。`text`、`tags` 和 `linkLabel` 均按纯文本渲染。无链接或标签时，对应字段仍返回 `null`。根相对 `linkUrl` 以**博客站点**为基准，不以 Worker API 域名为基准。
+
+### 管理接口
+
+沿用上文 Cloudflare Access 配置：生产校验 `Cf-Access-Jwt-Assertion` 中的 RS256 JWT；仅显式启用本地模式、使用回环主机且未配置 Access 时才接受本地 Bearer token。管理接口需同源调用，不支持 CORS 或预检，并带 `no-store` 和管理员安全响应头。
+
+| 方法与路径 | 请求体 / query | 成功响应 |
+| --- | --- | --- |
+| `GET /api/admin/now` | 可选 `?status=live\|archived\|all`，默认 `live` | 200 `{"success":true,"data":{"updatedAt":null,"entries":[]}}`；同公开列表排序，不限 50 条，`updatedAt` 取该筛选范围内最大值 |
+| `POST /api/admin/now` | `{"category":"Reading","text":"Reading a new book.","tags":["history"],"pinned":true}` | 201 `success: true`，`data: { entry: NowEntry }`；新条目为 `live`，`sortOrder` 为当前最小值减一（空表为 `-1`） |
+| `PATCH /api/admin/now/:id` | `{"status":"archived","linkUrl":null}`；只改有传入的字段 | 200 `success: true`，`data: { entry: NowEntry }`；归档与恢复都保留其他未传字段，并刷新 `updatedAt` |
+| `POST /api/admin/now/reorder` | `{"status":"live","ids":[12,8,5]}`；`status` 可省略，默认 `live` | 200 `success: true`，`data: { entries: NowEntry[] }`；仅返回提交的条目，顺序与 `ids` 一致 |
+| `DELETE /api/admin/now/:id` | 无 body；永久删除 | 200 `{"success":true,"data":{"deleted":true}}` |
+
+- 创建时 `text` 必填，去除首尾空白后为 1–200 字符；`category` 为 `Making`、`Reading`、`History`、`Game`、`Life` 之一，默认 `Life`；`tags` 默认 `[]`，最多传 5 项字符串，去除首尾空白后丢弃空项、按首次出现顺序去重，每项最长 24 字符；`pinned` 必须是布尔值，默认 `false`。
+- `linkUrl` 和 `linkLabel` 可省略、设为 `null` 或留空。两者去除首尾空白后分别不超过 500、40 字符；`linkUrl` 只接受有效 `http://`、`https://` 或单 `/` 开头的站内路径，拒绝协议相对路径、反斜杠及控制字符。
+- PATCH 至少传一个字段，只接受创建字段和 `status`（`live` 或 `archived`）。省略保留旧值；链接字段传 `null` 或空字符串会清空。JSON 请求不接受未知字段。
+- 排序只接受 `live` 或 `archived`，传 1–100 个唯一正整数 ID。提交的 ID 必须全部存在并属于该状态，否则整批不写入。成功将这些条目的 `sortOrder` 设为 `0, 1, 2...` 并刷新 `updatedAt`；未提交条目保持不变。要重排整个筛选列表，应提交该状态下列表的完整顺序；不同置顶组之间仍由 `pinned` 决定优先级。
+- `400 VALIDATION_ERROR`：JSON、字段、筛选状态或排序 ID 无效；排序涉及不存在或已变更状态的条目时先刷新列表。示例：`{"success":false,"error":{"code":"VALIDATION_ERROR","message":"排序请求格式无效。","recoverable":true}}`。
+- `401 ADMIN_UNAUTHORIZED`：未通过管理员鉴权。`404 NOT_FOUND`：接口不存在，或要修改、删除的条目不存在。`500 DATABASE_ERROR`：后端暂时不可用，可重试。

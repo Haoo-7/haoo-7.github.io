@@ -73,6 +73,58 @@
 .p-lede:lang(zh), .chapter p:lang(zh), .entry:lang(zh), .entry .t:lang(zh), .d-line:lang(zh), .d-facts dd:lang(zh) { letter-spacing: 0; }
 .entry .t:lang(zh) { line-height: 1.36; }
 
+/* About「最近在忙」：左栏首章前的虚线便条。上下各一条虚线，没有卡片、圆角和投影 */
+.nd [hidden] { display: none !important; }
+.nd {
+  display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 24px;
+  padding: 22px 0; margin-bottom: 56px;
+  border-top: 1px dashed var(--rule); border-bottom: 1px dashed var(--rule);
+}
+.nd-side { display: flex; flex-direction: column; gap: 4px; }
+.nd-side .nw-kick { flex-direction: column; align-items: flex-start; gap: 3px; }
+.nd-side .nw-kick .row { display: flex; align-items: center; gap: 8px; }
+.nd-side .nw-date { margin-top: 6px; }
+.nd-row + .nd-row { margin-top: 10px; }
+.nd-more { margin-top: 12px; }
+.nd-empty { padding: 4px 0 2px; }
+.nd-load .sk { height: 11px; }
+.nd-load .sk + .sk { margin-top: 10px; }
+.nd-fb { padding: 2px 0; }
+
+.nw-kick { display: flex; align-items: center; gap: 8px; font: 12px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.nw-kick b { color: var(--ink); font-weight: 500; }
+.nw-kick i { width: 5px; height: 5px; background: var(--ink); flex: none; }
+.nw-kick .zh { letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+.nw-more { font: 11px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); border-bottom: 1px solid var(--rule); padding-bottom: 1px; }
+.nw-more:hover { border-bottom-color: var(--ink); }
+.nw-text { font-family: var(--serif-read); font-size: 15.5px; line-height: 1.5; color: var(--ink); }
+.nw-text a { color: var(--blue); border-bottom: 1px solid var(--blue); padding-bottom: 1px; margin-left: 10px; font: 11px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.nw-text a:hover { border-bottom-width: 2px; padding-bottom: 0; }
+.nw-cat { font: 11px/1.5 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+.nw-date { font: 11px/1.5 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--dim); font-variant-numeric: tabular-nums; }
+
+/* 空态：一枚 1px 线描小符号 + 一句静默轻字 + 一行副文 */
+.nw-empty { display: flex; align-items: flex-start; gap: 16px; }
+.nw-glyph { flex: none; width: 18px; height: 14px; border: 1px solid var(--dim); position: relative; margin-top: 4px; }
+.nw-glyph::after { content: ""; position: absolute; left: 3px; right: 3px; top: 5px; height: 1px; background: var(--dim); }
+.nw-e1 { font: 11px/1.6 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.nw-e2 { margin-top: 4px; font-family: var(--serif-read); font-size: 14.5px; line-height: 1.6; color: var(--dim); }
+
+/* 加载骨架：两道极轻的横条，尊重减少动效的偏好 */
+.nd .sk { display: block; background: var(--screen-bg); height: 12px; }
+.nd .sk.w-60 { width: 60%; }
+.nd .sk.w-80 { width: 80%; }
+.nd .sk-line { animation: sk-blink 1.2s steps(1) infinite; }
+@keyframes sk-blink { 50% { opacity: .45; } }
+
+/* 降级：一行极轻占位，不打断 About 的阅读 */
+.nw-fallback { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.nw-fallback p { font-family: var(--serif-read); font-size: 14.5px; line-height: 1.6; color: var(--dim); }
+.nw-fallback .acts { display: flex; align-items: baseline; gap: 16px; font: 11px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.nw-fallback a { color: var(--blue); border-bottom: 1px solid var(--blue); padding-bottom: 1px; }
+.nw-fallback button { color: var(--ink); border-bottom: 1px solid var(--rule); padding-bottom: 1px; }
+@media (prefers-reduced-motion: reduce) { .nd .sk-line { animation: none; } }
+
 @media (max-width: 1023px) {
   .p-head { padding-top: 120px; }
   .p-lede { font-size: 18px; }
@@ -97,4 +149,9 @@
   .entry .t { font-size: 26px; }
   .ab-frame { top: 56px; }
   .chapter p:not(.ch-n) { font-size: 17.5px; }
+  .nd { grid-template-columns: minmax(0, 1fr); row-gap: 14px; padding: 18px 0; margin-bottom: 40px; }
+  .nd-side { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .nd-side .nw-kick { flex-direction: row; align-items: center; gap: 8px; }
+  .nd-side .nw-date { margin-top: 0; }
+  .nw-text a { display: block; width: fit-content; margin: 4px 0 0; }
 }

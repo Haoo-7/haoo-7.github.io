@@ -10,6 +10,8 @@ import '../styles/pages.css';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = ui[lang];
+// 没配接口就不输出这个模块，客户端也不发无效请求
+const nowEnabled = typeof import.meta.env.PUBLIC_API_BASE === 'string' && import.meta.env.PUBLIC_API_BASE.trim().length > 0;
 
 // 三段各配首屏的一帧；文案比首页那一句多说一点
 const chapters = [
@@ -36,6 +38,18 @@ const chapters = [
 
   <div class="ab">
     <div class="ab-text">
+      {nowEnabled && (
+        <aside class="nd now-strip" id="now" aria-label="Now" data-now>
+          <div class="nd-side">
+            <p class="nw-kick"><span class="row"><i aria-hidden="true"></i><b lang="en">NOW</b></span>{lang === 'zh' && <span class="zh" lang="zh">最近在忙</span>}</p>
+            <span class="nw-date" data-now-upd lang="en" hidden></span>
+          </div>
+          <div class="nd-main">
+            <div data-now-body></div>
+            <button class="nw-more nd-more" type="button" data-now-more lang="en" aria-expanded="false" hidden></button>
+          </div>
+        </aside>
+      )}
       {chapters.map((c, i) => (
         <section class="chapter" data-ch={String(i)} aria-labelledby={`ch-${i}`}>
           <p class="ch-n mono" lang="en"><b>0{i + 1}</b>{frames[i].name}</p>
@@ -63,6 +77,7 @@ const chapters = [
   import { $, $$, refresh } from '../scripts/core';
   import { ScrollTrigger, rises } from '../scripts/motion';
   import { frames } from '../data/frames';
+  import { initNow } from '../scripts/now';
 
   // 读到哪一段，右边那一帧就刷新成哪张
   const frame = $('[data-frame]')!;
@@ -85,4 +100,6 @@ const chapters = [
   );
   ScrollTrigger.create({ trigger: '[data-standby]', start: 'top 75%', once: true, onEnter: () => refresh($('[data-standby]')!) });
   rises();
+  // 最近在忙放在三段触发器建好之后再取数：每次渲染完它自己会调 ScrollTrigger.refresh()
+  initNow();
 </script>

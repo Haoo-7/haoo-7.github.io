@@ -147,6 +147,18 @@ export const zh = {
     ],
   ],
 
+  // ── 关于页「最近在忙」/zh/about/ ───────────────
+  //
+  // 外框（NOW · 日期 · EARLIER (N) ↓ · Retry · Lately →）两版都用英文，不在这里。
+  // 后台只填一条原文，/about/ 与 /zh/about/ 共用，所以近况正文本身不在这里翻译。
+
+  now: {
+    // 还没有近况时，空态下面那句：「Quiet desk right now.」
+    empty: `最近桌面比较安静，暂时没有贴出新近况。`,
+    // 近况取不到时那句：「Couldn’t load the latest. See Lately on the home page.」
+    fallback: `近况暂时取不到，先看首页的 Lately。`,
+  },
+
   // ── 赞助页 /zh/sponsor/ ─────────────────────
 
   // 赞助页：Agent 先起的草稿，请按你的意思改。
