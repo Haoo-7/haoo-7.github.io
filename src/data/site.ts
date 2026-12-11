@@ -18,6 +18,7 @@ export interface SponsorMethod {
   id: string;
   label: string;
   kind: 'qr' | 'link';
+  qr?: string;
   href?: string;
   detail: string;
   enabled: boolean;
@@ -43,11 +44,10 @@ export const siteConfig = {
     { label: 'About', href: '/about/' },
   ],
   email: 're11.zhou@qq.com',
-  // 赞助方式：二维码和链接混排。加爱发电 / Ko-fi 时填上 href，把 enabled 改成 true，
-  // 赞助页会自动多一行，不用改版式。
+  // 来源行按启用顺序编号，带二维码的来源也可以提供直达链接。
   sponsorMethods: [
-    { id: 'wechat', label: 'WeChat', kind: 'qr', detail: 'Scan the code', enabled: true },
-    { id: 'afdian', label: 'Afdian', kind: 'link', href: '', detail: 'Open ↗', enabled: false },
+    { id: 'wechat', label: 'WeChat', kind: 'qr', qr: '/images/sponsor/wechat-tip.png', detail: 'Scan', enabled: true },
+    { id: 'afdian', label: 'Afdian', kind: 'qr', qr: '/images/sponsor/afdian-tip.png', href: 'https://afdian.com/a/Haoo7', detail: 'Scan', enabled: true },
     { id: 'kofi', label: 'Ko-fi', kind: 'link', href: '', detail: 'Open ↗', enabled: false },
   ],
   // 七张邮票：两张邮箱票（主邮箱在前）、四张链接票、一张公众号二维码票
