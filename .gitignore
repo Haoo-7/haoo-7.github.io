@@ -5,3 +5,6 @@ dist/
 .claude/worktrees/
 .wrangler/
 .dev.vars
+.commandcode/
+.misaka/
+.oil-ui/

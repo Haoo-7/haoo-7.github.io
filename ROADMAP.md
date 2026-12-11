@@ -21,18 +21,22 @@
 - 轻量内容 Notes（短想法、链接、摘句），首页 Lately 改为从 Notes 读。
 - 历史类文章的文末书目格式。
 
-## Phase 2：互动
+## Phase 2：互动（2026-11-30 上线，API 在 `api.haoo.dpdns.org`）
 
-- 先解决 API 在国内的可达性：`workers.dev` 国内不通。建议注册 DigitalPlat 免费域名（`dpdns.org` / `qzz.io`，已在 Public Suffix List，能作为 Cloudflare zone），只给 API 和发信用，站点仍留在 github.io。Resend 也必须有自己验证过的域名才能给读者发验证码。
-- 部署 worker：D1 + 三个 migration、Turnstile、Resend、Access。worker 原本按「静态资源和 API 同源」写，现在要改成只提供 API：去掉 `ASSETS` 依赖，加上允许 `https://haoo-7.github.io` 的 CORS 和预检。访客 ID 和评论会话原来都放在 `SameSite=Lax` 的 cookie 里，站点和 API 不同站时浏览器不会带上（Safari 还会直接拦第三方 cookie），所以要改成：访客 ID 存浏览器 localStorage、用 `X-Visitor-Id` 请求头发送，评论会话用 `Authorization: Bearer` 发送。（2026-10-29 这里曾误写成「不靠 cookie、跨域没问题」，2026-11-01 读代码后更正。）
-- Turnstile 的脚本来自 Cloudflare，国内可能加载不了，部署后要实测；不行就靠邮箱验证码加限流。
-- 可以分两步：先上点赞和阅读量（不需要发信），再上评论。
-- 文末「黑猫守在文末」（爪印 = 读完 + 留言）已在分支 `claude/ecstatic-borg-54cecd` 做好（0a897cc），没合入 main，等接口上线后合。
+- [x] 先解决 API 在国内的可达性：`workers.dev` 国内不通。已注册 DigitalPlat 免费域名（`dpdns.org`，已在 Public Suffix List，能作为 Cloudflare zone），只给 API 用，站点仍留在 github.io。
+- [x] 自定义域与 CORS：worker 改成只提供 API，去掉 `ASSETS` 依赖，加上允许 `https://haoo-7.github.io` 的 CORS 和预检。
+- [x] 访客与会话改造：访客 ID 和评论会话原来都放在 `SameSite=Lax` 的 cookie 里，站点和 API 不同站时浏览器不会带上（Safari 还会直接拦第三方 cookie），已改成：访客 ID 存浏览器 localStorage、用 `X-Visitor-Id` 请求头发送，评论会话用 `Authorization: Bearer` 发送。（2026-10-29 这里曾误写成「不靠 cookie、跨域没问题」，2026-11-01 读代码后更正。）
+- [x] 部署 worker：D1 + 4 个 migration（`0001_engagement`、`0002_comment_verification`、`0003_moderation_audit`、`0004_wechat_verification`）。
+- [x] 评论先做方向 A「读完了 + 留言列表」；文章页显示阅读量。点赞和阅读量不需要发信，先上，评论后上。
+- [x] 文末「黑猫守在文末」（爪印 = 读完 + 留言）：黑猫爪印与留言已接上接口并合入 main（分支 `claude/ecstatic-borg-54cecd`，0a897cc）。
+- [x] 中文文案：文末与验证提示共 49 句，集中在 `src/i18n/copy-zh.ts`。
+- [x] 审核界面：评论默认待审，已做成同源 `/admin` 纸墨校样台，Cloudflare Access 边缘门禁加 Worker 内 JWT 验签双重保护（本地令牌仅用于回环开发模式）。
 - 评论登录两种，验证一次都管 90 天：
-  - 邮箱验证码（海外读者也能用，需要 Resend）。
-  - 公众号验证（2026-11-01 定）：页面给一个 6 位码，读者关注公众号后把码发过去，worker 收到后网页自动变成已验证。要开公众号的服务器配置（明文模式），开了以后公众号自带的自动回复和菜单失效，关注回复改由 worker 发。真正的微信扫码登录要营业执照、300 元/年认证和备案，个人做不了。
-- 还缺一个审核界面：评论默认待审，现在只能调 `/api/admin/` 接口或直接查 D1。
-- 评论先做方向 A「读完了 + 留言列表」；文章页显示阅读量。
+  - [x] 公众号验证（2026-11-01 定）：页面给一个 6 位码，读者关注公众号后把码发过去，worker 收到后网页自动变成已验证。公众号服务器配置（明文模式）与回调验证已上线，开了以后公众号自带的自动回复和菜单失效，关注回复改由 worker 发。
+  - [ ] 邮箱验证码（海外读者也能用，需要 Resend）：暂缓。零预算下 `dpdns.org` 被 Resend 拒绝，没有能验证的发信域名，发不出验证码。
+- [ ] Turnstile：暂缓。脚本来自 Cloudflare，国内可达性考虑暂不上，先靠公众号验证加限流。
+- [ ] 新评论通知：暂缓。同样卡在 Resend 发信域名被 `dpdns.org` 拒绝。
+- 真正的微信扫码登录要营业执照、300 元/年认证和备案，个人做不了，所以不走这条路。
 
 ## Phase 3：长期、可选
 
