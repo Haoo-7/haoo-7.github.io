@@ -301,29 +301,38 @@ describe('D1 Now routes', () => {
     await settle();
     querySelector('#views').children.find((button) => button.dataset.view === 'now').click();
     await settle();
+    expect(querySelector('.hero h1').textContent).toBe('最近在忙');
+    expect(querySelector('#hero-copy').textContent).toBe('展示在关于页的轻近况条，每条一两句，最新置前。');
+    expect(querySelector('#hero-zh').hidden).toBe(false);
     expect(querySelector('#now-entries').children).toHaveLength(1);
+    expect(row().querySelector('.cat b').textContent).toBe('生活（Life）');
 
     action('edit').click();
     expect(querySelector('#now-pin').checked).toBe(false);
     expect(querySelector('#now-text').value).toBe('原始近况');
+    expect(querySelector('#now-cat').value).toBe('Life');
+    querySelector('#now-cat').value = 'Making';
     querySelector('#now-text').value = '未保存的新文本';
 
     action('pin').click();
     await settle();
     expect(querySelector('#now-pin').checked).toBe(true);
+    expect(querySelector('#now-cat').value).toBe('Making');
+    expect(row().querySelector('.cat b').textContent).toBe('生活（Life）');
     expect(querySelector('#now-text').value).toBe('未保存的新文本');
-    expect(querySelector('#now-editor-sub').textContent).toContain('#' + created.id + ' · updated ');
-    expect(action('pin').textContent).toBe('Unpin');
+    expect(querySelector('#now-editor-sub').textContent).toContain('编号 #' + created.id + ' · 更新于 ');
+    expect(action('pin').textContent).toBe('取消置顶');
 
     save();
     await settle();
-    await expect.poll(persisted, { timeout: 5000 }).toMatchObject({ id: created.id, text: '未保存的新文本', pinned: true });
+    await expect.poll(persisted, { timeout: 5000 }).toMatchObject({ id: created.id, text: '未保存的新文本', category: 'Making', pinned: true });
+    expect(row().querySelector('.cat b').textContent).toBe('制作（Making）');
 
     action('pin').click();
     await settle();
     expect(querySelector('#now-pin').checked).toBe(false);
     expect(querySelector('#now-text').value).toBe('未保存的新文本');
-    expect(action('pin').textContent).toBe('Pin');
+    expect(action('pin').textContent).toBe('置顶');
 
     save();
     await settle();
@@ -349,6 +358,7 @@ function mountAdminPage(html, fetch) {
     const [head, ...tail] = parts;
     const found = [];
     for (const child of node.children) {
+      if (typeof child === 'string') continue; // append() 的文本节点不参与元素选择。
       if (matches(child, head)) found.push(...(tail.length ? find(child, tail) : [child]));
       found.push(...find(child, parts));
     }
@@ -506,7 +516,7 @@ describe('D1 评论审核事务', () => {
     expect((await moderate('reject', 'pending')).status).toBe(200);
 
     approve.click();
-    await expect.poll(() => querySelector('#error').textContent).toContain('点击 Refresh 刷新列表后再操作');
+    await expect.poll(() => querySelector('#error').textContent).toContain('评论状态已变化，请刷新列表后重试');
     expect(row.removed).toBe(false);
     expect(commentStatus()).toBe('rejected');
     expect(audits().map(({ action }) => action)).toEqual(['reject']);

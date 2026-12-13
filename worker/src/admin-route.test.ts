@@ -31,13 +31,16 @@ async function expectAdminPage(response: Response): Promise<string> {
   const nonce = html.match(/<script nonce="([^"]+)">/)?.[1];
   expect(nonce).toBeTruthy();
   expect(response.headers.get('Content-Security-Policy')).toContain(`script-src 'nonce-${nonce}'`);
+  expect(response.headers.get('Content-Security-Policy')).toContain(`style-src 'nonce-${nonce}'`);
+  expect(response.headers.get('Content-Security-Policy')).toContain("form-action 'none'");
   expect(response.headers.get('Content-Security-Policy')).toContain("connect-src 'self'");
   expect(html).toContain(`<style nonce="${nonce}">`);
-  expect(html).toContain('<h1>Comment review</h1>');
-  expect(html).toContain('data-status="pending" aria-pressed="true">Pending</button>');
-  expect(html).toContain('data-status="approved" aria-pressed="false">Approved</button>');
-  expect(html).toContain('data-status="rejected" aria-pressed="false">Rejected</button>');
-  expect(html).toContain('Load more');
+  expect(html).toContain('<title>管理后台 · Haoo Blog</title>');
+  expect(html).toContain('<h1>评论审核</h1>');
+  expect(html).toContain('data-status="pending" aria-pressed="true">待审核</button>');
+  expect(html).toContain('data-status="approved" aria-pressed="false">已通过</button>');
+  expect(html).toContain('data-status="rejected" aria-pressed="false">已拒绝</button>');
+  expect(html).toContain('加载更多');
   expect(html).toContain("textElement('span', comment.displayName)");
   expect(html).toContain("textElement('p', comment.content)");
   expect(html).toContain('element.textContent = text');
@@ -181,16 +184,18 @@ describe('admin routes', () => {
     const env = { DB: database, LOCAL_ADMIN_ENABLED: 'true', LOCAL_ADMIN_TOKEN: 'test-token' };
     const html = await expectAdminPage(await worker.fetch(request(localUrl, '/admin'), env));
     expect(html).toContain('<form id="token-form">');
+    expect(html).toContain('<label for="token">管理令牌（LOCAL_ADMIN_TOKEN）</label>');
     expect(html).toContain('<div id="review"></div>');
     expect(html).toContain('function readLocalToken()');
     expect(html).toContain('function saveLocalToken(token)');
     expect(html).toContain('function clearLocalToken()');
+    expect(html).toContain("try { return sessionStorage.getItem(tokenKey) || ''; } catch { return ''; }");
     expect(html).toContain('try { sessionStorage.setItem(tokenKey, token); } catch {}');
     expect(html).toContain('try { sessionStorage.removeItem(tokenKey); } catch {}');
     expect(html).toContain("const controller = typeof AbortController === 'function'");
     expect(html).toContain('}, 15_000)');
     expect(html).toContain('signal: controller.signal');
-    expect(html).toContain('The review service timed out. Try again.');
+    expect(html).toContain('请求超时，请重试。');
     expect(html).toContain('clearTimeout(timer)');
     expect(html).toContain("headers.set('Authorization', 'Bearer ' + localToken)");
     expect(html).not.toContain('test-token');
@@ -223,18 +228,27 @@ describe('admin routes', () => {
   it('管理页同时提供 Now 编辑台，且全程不使用 innerHTML 与外链脚本', async () => {
     const env = { DB: database, LOCAL_ADMIN_ENABLED: 'true', LOCAL_ADMIN_TOKEN: 'test-token' };
     const html = await expectAdminPage(await worker.fetch(request(localUrl, '/admin'), env));
-    expect(html).toContain('data-view="comments" aria-pressed="true">Comment review</button>');
-    expect(html).toContain('data-view="now" aria-pressed="false">Now</button>');
-    expect(html).toContain('data-status="live" aria-pressed="true">Live</button>');
-    expect(html).toContain('data-status="archived" aria-pressed="false">Archived</button>');
-    expect(html).toContain('New entry');
-    expect(html).toContain('Link (optional)');
-    expect(html).toContain('Pin to top of the Now strip');
+    expect(html).toContain('data-view="comments" aria-pressed="true">评论审核</button>');
+    expect(html).toContain('data-view="now" aria-pressed="false">最近在忙</button>');
+    expect(html).toContain('后台只填一条原文，<code>/about/</code> 与 <code>/zh/about/</code> 共用同一份近况；仅外框（NOW · 日期 · EARLIER）沿用英文，要读的句子用中文。');
+    const categories = html.match(/<select id="now-cat">([\s\S]*?)<\/select>/)?.[1];
+    expect(categories?.trim()).toBe([
+      '<option value="Making">制作（Making）</option>',
+      '<option value="Reading">阅读（Reading）</option>',
+      '<option value="History">历史（History）</option>',
+      '<option value="Game">游戏（Game）</option>',
+      '<option value="Life">生活（Life）</option>',
+    ].join(''));
+    expect(html).toContain('data-status="live" aria-pressed="true">展示中</button>');
+    expect(html).toContain('data-status="archived" aria-pressed="false">已归档</button>');
+    expect(html).toContain('新建近况');
+    expect(html).toContain('链接（选填）');
+    expect(html).toContain('置顶显示');
     expect(html).toContain('0 / 200');
     expect(html).toContain("const nowApi = '/api/admin/now'");
     expect(html).toContain("adminFetch(nowApi + '/reorder'");
     expect(html).toContain("method: 'DELETE'");
-    expect(html).toContain('Delete permanently');
+    expect(html).toContain('永久删除');
     expect(html).toContain('event.preventDefault()');
     expect(html).not.toMatch(/\.innerHTML|window\.confirm|<script[^>]+src=/);
 
