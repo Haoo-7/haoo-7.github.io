@@ -8,6 +8,7 @@ const styles = `
     --paper: #efeeea;
     --ink: #121212;
     --muted: #5e5e5a;
+    --placeholder: #555550;
     --rule: #c9c8c3;
     --surface: #e7e6e0;
     --hover: #e0dfda;
@@ -24,6 +25,7 @@ const styles = `
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
   .mono, .index, .slug { color: var(--muted); font: 13px/1.5 var(--mono); overflow-wrap: anywhere; }
   .mast-label { letter-spacing: 0; }
+  .mast-time { margin-left: auto; margin-right: 14px; }
   .shell { max-width: 1312px; margin: auto; padding: 0 52px 28px; }
   .mast, .toolbar, .pager {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -36,24 +38,14 @@ const styles = `
   }
   .views { display: flex; align-items: center; justify-content: flex-start; gap: 0; border-bottom: 1px solid var(--rule); }
   .view {
-    min-height: 44px; padding: 8px 18px; border: 0; border-bottom: 2px solid transparent;
+    min-height: 44px; padding: 8px 22px; border: 0; border-bottom: 1px solid transparent;
     background: transparent; color: var(--muted); font: 13px/1.5 var(--mono);
     letter-spacing: 0; cursor: pointer;
   }
   .view[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 700; }
-  .hero { padding: 31px 0 25px; }
-  .hero h1 { font: 400 clamp(48px, 5.25vw, 76px)/1.15 var(--serif); }
-  .hero p { color: var(--muted); margin-top: 8px; }
-  .hero .zh { margin-top: 10px; max-width: 720px; font-size: 15px; line-height: 1.7; }
-  .hero code { font: 14px/1.5 var(--mono); }
-  .work {
-    display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px;
-    border-top: 1px solid var(--ink);
-  }
-  .folio { padding: 25px 22px 0 0; border-right: 1px solid var(--rule); }
-  .folio h2 { margin: 7px 0 12px; font: 400 26px/1.1 var(--serif); }
-  .folio div { margin-top: 18px; }
-  .folio div p + p { margin-top: 18px; }
+  .hero { padding: 20px 0 16px; }
+  .hero h1 { font: 400 clamp(40px, 4vw, 56px)/1.15 var(--serif); }
+  .work { border-top: 1px solid var(--ink); }
   .workspace, fieldset { min-width: 0; }
   fieldset { border: 0; margin: 0; padding: 0; }
   button, input, select, textarea { color: inherit; font: inherit; border-radius: 0; }
@@ -75,7 +67,7 @@ const styles = `
   .icon { width: 16px; height: 16px; flex: none; }
   .toolbar { padding: 5px 0; border-bottom: 1px solid var(--rule); }
   .filters { display: flex; gap: 3px; }
-  .filter { border-bottom: 2px solid transparent; padding-inline: 15px; font-family: var(--mono); color: var(--muted); }
+  .filter { border-bottom: 1px solid transparent; padding-inline: 18px; font-family: var(--mono); color: var(--muted); }
   .filter[aria-pressed="true"] { border-bottom-color: var(--ink); color: var(--ink); font-weight: 700; }
   #comments, #now-entries { margin: 0; padding: 0; list-style: none; }
   .entry {
@@ -91,76 +83,63 @@ const styles = `
   .actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
   .entry > .actions { grid-column: 2; }
   .actions .danger { margin-inline-start: 5px; }
-  .confirmation { flex: 0 0 100%; max-width: 680px; margin-top: 12px; padding: 12px; background: var(--surface); border-left: 2px solid var(--danger); }
+  .confirmation { flex: 0 0 100%; max-width: 680px; margin-top: 12px; padding: 12px; background: var(--surface); border-left: 1px solid var(--danger); }
   .confirmation p { margin-bottom: 8px; font-size: 14px; }
-  .feedback { margin: 10px 0 14px; overflow-wrap: anywhere; }
-  .feedback:has(#notice:empty):has(#error:empty) { margin: 0; }
-  #notice:not(:empty), #error:not(:empty) { padding: 10px 12px; background: var(--surface); border-left: 2px solid #767670; }
+  .feedback { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; overflow-wrap: anywhere; }
+  .feedback:has(p:not(:empty)) { padding: 8px 0; }
+  #notice:not(:empty), #error:not(:empty) { flex: 1; padding: 10px 12px; background: var(--surface); border-left: 1px solid #767670; }
   #error:not(:empty) { color: var(--danger); border-color: var(--danger); }
-  #retry { margin-top: 8px; }
-  #notice.queue-empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; border: 0; }
-  .empty { padding: 26px 0; }
-  .empty h2 { font: 400 26px/1.25 var(--serif); margin-bottom: 5px; }
-  .empty p, .login p { color: var(--muted); }
-  .pager { min-height: 64px; }
+  .empty { padding-top: 18px; font: 400 18px/1.6 var(--serif); color: var(--muted); }
+  .pager { min-height: 64px; justify-content: flex-end; }
   .login { max-width: 420px; padding: 25px 0; }
   .login h2 { font: 400 26px/1.2 var(--serif); margin-bottom: 8px; }
-  .login p { margin-bottom: 14px; }
+  .login p { color: var(--muted); margin-bottom: 14px; }
   .login label { display: block; margin-bottom: 6px; }
   .login input {
     display: block; width: 100%; min-height: 46px; margin-bottom: 12px; padding: 8px 12px;
     background: var(--paper); border: 1px solid #767670; font-size: 16px;
   }
   /* Now 编辑台：零卡片、零圆角、零阴影，只靠 1px 线分层 */
-  .statusbar {
-    display: flex; align-items: center; justify-content: flex-start; gap: 16px;
-    padding: 10px 12px; margin: 14px 0 0; background: var(--surface); border-left: 2px solid var(--ink);
-  }
-  .statusbar .mono { color: var(--ink); }
-  .desk { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; align-items: start; margin-top: 8px; }
+  #now-status:not(:empty) { margin-top: 8px; color: var(--ink); }
+  .desk { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(390px, .9fr); gap: 40px; align-items: start; }
   #now-entries .entry { grid-template-columns: 96px minmax(0, 1fr); padding: 14px 0 12px; }
   #now-entries .entry.on { background: var(--hover); }
   #now-entries .message { max-width: 560px; margin: 6px 0 8px; }
   .cat { display: block; font: 13px/1.7 var(--mono); letter-spacing: 0; color: var(--muted); overflow-wrap: anywhere; }
   .cat b { color: var(--ink); font-weight: 700; }
-  .editor { border-left: 1px solid var(--rule); padding-left: 32px; }
-  .editor h2 { font: 400 26px/1.2 var(--serif); margin: 14px 0 4px; }
-  .editor .sub { color: var(--muted); margin-bottom: 16px; }
-  .field { margin-top: 10px; }
-  .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: end; }
-  .row2 .field { margin-top: 12px; }
-  .row2 .span-all { grid-column: 1 / -1; }
-  .field label { display: block; margin-bottom: 6px; font: 14px/1.7 system-ui, sans-serif; letter-spacing: 0; color: var(--muted); }
+  .editor { margin-top: 18px; border-left: 1px solid var(--rule); padding-left: 32px; min-width: 0; }
+  .editor header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; }
+  .editor h2 { font: 400 26px/1.2 var(--serif); }
+  .field { margin-top: 12px; }
+  .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; align-items: end; }
+  .field label { display: block; margin-bottom: 4px; font: 14px/1.5 system-ui, sans-serif; color: var(--muted); }
   .field input, .field select, .field textarea {
     display: block; width: 100%; min-height: 44px; padding: 8px 12px;
     background: var(--paper); border: 1px solid #767670; font-size: 16px;
   }
+  .field input::placeholder { color: var(--placeholder); opacity: 1; }
   .field textarea { min-height: 72px; resize: vertical; font-family: var(--serif); line-height: 1.6; }
-  .field .hint { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font: 13px/1.7 system-ui, sans-serif; color: var(--muted); }
-  .field .note { margin-top: 8px; font-size: 14px; line-height: 1.6; color: var(--muted); }
+  .field .hint { text-align: right; margin-top: 4px; font: 13px/1.5 system-ui, sans-serif; color: var(--muted); }
   .field .check {
     display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 0;
     font: 15px/1.5 system-ui, sans-serif; letter-spacing: 0; text-transform: none; color: var(--ink);
   }
   .field .check input { width: 18px; height: 18px; min-height: 0; padding: 0; accent-color: var(--ink); }
-  .editor .actions { margin-top: 16px; }
-  .editor .actions .danger { margin-inline-start: auto; }
+  .editor .actions { margin-top: 8px; }
+  @media (min-width: 501px) {
+    .actions [data-act="pin"] { min-width: calc(4em + 26px); }
+  }
   @media (max-width: 1100px) {
-    .desk { grid-template-columns: minmax(0, 1fr); }
-    .editor { border-left: 0; padding-left: 0; border-top: 1px solid var(--rule); padding-top: 8px; }
+    .desk { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .editor { border-left: 0; padding-left: 0; border-top: 1px solid var(--rule); padding-top: 18px; }
   }
   @media (max-width: 800px) {
     .shell { padding-inline: 20px; }
     .mast { min-height: 55px; }
-    .hero { padding: 26px 0 20px; }
-    .hero h1 { font-size: 53px; }
-    .work { grid-template-columns: minmax(0, 1fr); gap: 0; }
-    .folio { display: none; }
     .row2 { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 500px) {
-    .hero h1 { font-size: 44px; }
-    .hero p { font-size: 14px; }
+    .mast-time { display: none; }
     #refresh span { display: none; }
     #refresh { min-width: 44px; padding-inline: 8px; }
     .filters { flex: 1; }
@@ -170,9 +149,9 @@ const styles = `
     .index time { margin-top: 0; }
     .message { font-size: 16px; margin: 8px 0 11px; }
     .actions button { padding-inline: 9px; }
-    #now-entries .entry > .actions > button { padding-inline: 6px; }
-    .entry > .actions { grid-column: 2; }
-    .actions .danger { margin-inline-start: auto; }
+    #now-entries .entry > .actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .confirmation { grid-column: 1 / -1; }
+    .actions .danger { margin-inline-start: 0; }
     .view { flex: 1; padding-inline: 8px; }
   }
 `;
@@ -192,9 +171,8 @@ const reviewTemplate = `
         </button>
       </div>
       <ul id="comments" aria-label="评论列表"></ul>
-      <section class="empty" id="empty" hidden><h2 id="empty-title"></h2><p id="empty-copy"></p></section>
+      <p class="empty" id="empty-title" hidden></p>
       <footer class="pager" id="pager" hidden>
-        <span class="mono" id="shown"></span>
         <button type="button" class="outline icon-button" id="more" hidden>加载更多
           <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 5v13m-5-5 5 5 5-5"/>
@@ -206,11 +184,11 @@ const reviewTemplate = `
 `;
 
 const nowCategoryLabels = {
-  Making: '制作（Making）',
-  Reading: '阅读（Reading）',
-  History: '历史（History）',
-  Game: '游戏（Game）',
-  Life: '生活（Life）',
+  Making: '制作',
+  Reading: '阅读',
+  History: '历史',
+  Game: '游戏',
+  Life: '生活',
 } satisfies Record<NowEntry['category'], string>;
 const nowTemplate = `
   <template id="now-template">
@@ -222,18 +200,17 @@ const nowTemplate = `
         </div>
         <button type="button" class="outline" id="now-new">新建近况</button>
       </div>
-      <p class="statusbar" id="now-statusbar" role="status"><span class="mono" id="now-status"></span></p>
+      <p class="mono" id="now-status" role="status"></p>
       <div class="desk">
         <div>
-      <ul id="now-entries" aria-label="近况列表"></ul>
-          <section class="empty" id="now-empty" hidden>
-            <h2>这里还没有近况。</h2>
-            <p>添加第一条近况后，它会显示在 About 页的近况栏中。</p>
-          </section>
+          <p class="empty" id="now-empty" hidden></p>
+          <ul id="now-entries" aria-label="近况列表"></ul>
         </div>
         <form class="editor" id="now-editor" aria-label="近况编辑器">
-          <h2 id="now-editor-title">新建近况</h2>
-          <p class="sub mono" id="now-editor-sub">草稿 · 提交后保存</p>
+          <header>
+            <h2 id="now-editor-title">新建近况</h2>
+            <p class="mono" id="now-editor-sub" hidden></p>
+          </header>
           <div class="row2">
             <div class="field">
               <label for="now-cat">分类</label>
@@ -242,28 +219,25 @@ const nowTemplate = `
               </select>
             </div>
             <div class="field">
-              <label for="now-tags">标签（逗号分隔）</label>
-              <input id="now-tags" type="text" autocomplete="off">
+              <label for="now-tags">标签</label>
+              <input id="now-tags" type="text" autocomplete="off" placeholder="逗号分隔">
             </div>
           </div>
           <div class="field">
-            <label for="now-text">近况正文</label>
+            <label for="now-text">正文</label>
             <textarea id="now-text" rows="3"></textarea>
-            <p class="hint"><span>建议一到两句话</span><span id="now-count">0 / 200</span></p>
-            <p class="note">建议 1–2 句短近况，作为 About 页轻状态条展示：默认折叠只露 2 条，其余收进 EARLIER。</p>
-          </div>
-          <div class="row2">
-            <div class="field span-all">
-              <label for="now-link">链接（选填）</label>
-              <input id="now-link" type="text" inputmode="url" autocomplete="off">
-            </div>
-            <div class="field">
-              <label for="now-label">链接文字</label>
-              <input id="now-label" type="text" autocomplete="off">
-            </div>
+            <p class="hint"><span id="now-count">0 / 200</span></p>
           </div>
           <div class="field">
-            <label class="check" for="now-pin"><input id="now-pin" type="checkbox"><span>置顶显示</span></label>
+            <label for="now-link">链接</label>
+            <input id="now-link" type="text" inputmode="url" autocomplete="off" placeholder="https:// 或 /path">
+          </div>
+          <div class="field">
+            <label for="now-label">链接文字</label>
+            <input id="now-label" type="text" autocomplete="off">
+          </div>
+          <div class="field">
+            <label class="check" for="now-pin"><input id="now-pin" type="checkbox"><span>置顶</span></label>
           </div>
           <div class="actions">
             <button type="submit" class="primary" id="now-save">保存</button>
@@ -284,9 +258,6 @@ const script = String.raw`
   const viewsNav = document.querySelector('#views');
   const viewButtons = Array.from(viewsNav?.querySelectorAll('.view') || []);
   const heroTitle = document.querySelector('.hero h1');
-  const heroCopy = document.querySelector('#hero-copy');
-  const heroZh = document.querySelector('#hero-zh');
-  const folioNow = document.querySelector('#folio-now');
   const notice = document.querySelector('#notice');
   const errorMessage = document.querySelector('#error');
   const retry = document.querySelector('#retry');
@@ -296,11 +267,8 @@ const script = String.raw`
   const list = dashboard.querySelector('#comments');
   const refresh = dashboard.querySelector('#refresh');
   const more = dashboard.querySelector('#more');
-  const empty = dashboard.querySelector('#empty');
   const emptyTitle = dashboard.querySelector('#empty-title');
-  const emptyCopy = dashboard.querySelector('#empty-copy');
   const pager = dashboard.querySelector('#pager');
-  const shown = dashboard.querySelector('#shown');
   const nowDashboard = document.querySelector('#now-template').content.cloneNode(true);
   const nowControls = nowDashboard.querySelector('#now-controls');
   const nowFilters = Array.from(nowDashboard.querySelector('#now-filters')?.children || []);
@@ -334,6 +302,8 @@ const script = String.raw`
   let closeConfirmation;
   let nowView = 'comments';
   let nowStatus = 'live';
+  let nowLoaded = false;
+  let nowDraftError = false;
   let nowEntries = [];
   let nowEditing = null;
   let nowConfirmClose;
@@ -402,6 +372,7 @@ const script = String.raw`
   }
 
   function showError(text, recovery) {
+    nowDraftError = false;
     errorMessage.textContent = text;
     if (!retry) return;
     retry.hidden = !recovery;
@@ -411,14 +382,12 @@ const script = String.raw`
 
   function applyView(next) {
     nowView = next;
+    nowSetStatus('');
+    notice.textContent = '';
+    showError('');
     const isNow = next === 'now';
     viewButtons.forEach((button) => button.ariaPressed = String(button.dataset.view === next));
     heroTitle.textContent = isNow ? '最近在忙' : '评论审核';
-    heroCopy.textContent = isNow
-      ? '展示在关于页的轻近况条，每条一两句，最新置前。'
-      : '查看并处理访客提交的评论。';
-    if (heroZh) heroZh.hidden = !isNow;
-    if (folioNow) folioNow.hidden = !isNow;
     review.hidden = isNow;
     nowRoot.hidden = !isNow;
     closeConfirmation?.();
@@ -434,8 +403,6 @@ const script = String.raw`
     if (busy) return false;
     const trigger = document.activeElement;
     notice.textContent = '';
-    notice.className = '';
-    notice.lang = '';
     showError('');
     errorMessage.lang = '';
     setBusy(true);
@@ -593,11 +560,9 @@ const script = String.raw`
   function renderListState() {
     const count = list.children.length;
     const isEmpty = count === 0 && nextCursor === null;
-    if (empty) empty.hidden = !isEmpty;
-    if (emptyTitle) emptyTitle.textContent = status === 'pending' ? '暂时没有待审核评论。' : '暂无' + ({ approved: '已通过', rejected: '已拒绝' }[status] || '') + '评论。';
-    if (emptyCopy) emptyCopy.textContent = status === 'pending' ? '有新评论需要审核时，会显示在这里。' : '审核后的评论会显示在这里。';
-    if (pager) pager.hidden = isEmpty;
-    if (shown) shown.textContent = '已显示 ' + count + ' 条评论';
+    emptyTitle.hidden = !isEmpty;
+    emptyTitle.textContent = '暂无' + filters.find((filter) => filter.dataset.status === status).textContent + '评论';
+    pager.hidden = nextCursor === null;
     more.hidden = nextCursor === null;
   }
 
@@ -613,11 +578,6 @@ const script = String.raw`
     nextCursor = cursor;
     filters.forEach((filter) => filter.ariaPressed = String(filter.dataset.status === status));
     renderListState();
-    if (!list.children.length && nextCursor === null) {
-      notice.className = 'queue-empty';
-      notice.lang = 'zh-CN';
-      notice.textContent = '当前列表没有评论。';
-    }
     return rows;
   }
 
@@ -625,8 +585,7 @@ const script = String.raw`
     let rows = [];
     const changed = await run(async () => {
       rows = await fetchPage(nextStatus, append);
-      if (!notice.textContent && announce) notice.textContent = '列表已刷新。';
-      if (!notice.textContent && append && shown) notice.textContent = shown.textContent + '。';
+      if (!notice.textContent && announce && (append || rows.length > 0)) notice.textContent = '列表已刷新。';
     }, (error) => {
       if (error.recoverable) showError(error.message, { label: '重试', run: () => load(nextStatus, { append, announce }) });
     });
@@ -665,6 +624,10 @@ const script = String.raw`
   function nowTime(value) {
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? String(value ?? '') : displayTime.format(date);
+  }
+
+  function nowSubtitle(entry) {
+    return '#' + entry.id + ' · ' + nowTime(entry.updatedAt);
   }
 
   // 与后端合约同一条规则：只认 http(s) 和站内单斜杠路径
@@ -730,14 +693,14 @@ const script = String.raw`
       ['delete', '删除', 'danger', false],
     ]) {
       const button = actionButton(label, className);
-      button.disabled = disabled;
+      button.disabled = !nowLoaded || disabled;
       button.dataset.act = act;
-      if (act === 'delete') {
-        button.ariaExpanded = 'false';
-        button.addEventListener('click', () => nowConfirmDelete(entry, actions, button));
-      } else {
-        button.addEventListener('click', () => void nowAct(entry, act));
-      }
+      if (act === 'delete') button.ariaExpanded = 'false';
+      button.addEventListener('click', () => {
+        if (busy || button.disabled) return;
+        if (act === 'delete') nowConfirmDelete(entry, actions, button);
+        else void nowAct(entry, act);
+      });
       actions.append(button);
     }
     row.append(index, content, actions);
@@ -747,7 +710,8 @@ const script = String.raw`
   function nowRender() {
     nowConfirmClose?.();
     nowList.replaceChildren(...nowEntries.map(nowRow));
-    if (nowEmpty) nowEmpty.hidden = nowEntries.length > 0;
+    if (nowEmpty) nowEmpty.hidden = !nowLoaded || nowEntries.length > 0;
+    if (nowEmpty) nowEmpty.textContent = nowStatus === 'archived' ? '暂无已归档近况' : '暂无近况';
   }
 
   // 列表重画以后，把焦点还给同一条的同一个动作
@@ -757,60 +721,90 @@ const script = String.raw`
     (button && !button.disabled ? button : nowNew)?.focus({ preventScroll: true });
   }
 
+  function nowDraftChanged() {
+    if (nowDraftError) showError('');
+    nowCount.textContent = nowText.value.trim().length + ' / 200';
+    for (const field of [nowCat, nowTags, nowText, nowLink, nowLabel, nowPin]) field.removeAttribute('aria-invalid');
+  }
+
   function nowFill(entry) {
     nowEditing = entry ? entry.id : null;
     nowEditorTitle.textContent = entry ? '编辑近况' : '新建近况';
-    nowEditorSub.textContent = entry
-      ? '编号 #' + entry.id + ' · 更新于 ' + nowTime(entry.updatedAt)
-      : '草稿 · 提交后保存';
+    nowEditorSub.hidden = !entry;
+    nowEditorSub.textContent = entry ? nowSubtitle(entry) : '';
     nowCat.value = entry ? entry.category : 'Making';
     nowTags.value = entry ? entry.tags.join(', ') : '';
     nowText.value = entry ? entry.text : '';
     nowLink.value = entry?.linkUrl ?? '';
     nowLabel.value = entry?.linkLabel ?? '';
     nowPin.checked = !!entry?.pinned;
-    nowCount.textContent = nowText.value.trim().length + ' / 200';
-    for (const field of [nowCat, nowTags, nowText, nowLink, nowLabel, nowPin]) field.removeAttribute('aria-invalid');
+    nowDraftChanged();
     nowRender();
   }
 
   async function nowFetch(nextStatus) {
+    nowLoaded = false;
+    if (nowEmpty) nowEmpty.hidden = true;
+    if (nextStatus !== nowStatus) {
+      nowStatus = nextStatus;
+      nowFilters.forEach((filter) => filter.ariaPressed = String(filter.dataset.status === nowStatus));
+      nowEntries = [];
+      nowRender();
+    } else {
+      for (const button of nowList.querySelectorAll('button')) button.disabled = true;
+    }
     const data = await adminFetch(nowApi + '?' + new URLSearchParams({ status: nextStatus }));
     nowEntries = Array.isArray(data?.entries) ? data.entries : [];
-    nowStatus = nextStatus;
-    nowFilters.forEach((filter) => filter.ariaPressed = String(filter.dataset.status === nextStatus));
+    nowLoaded = true;
     nowRender();
   }
 
-  async function loadNow(nextStatus = nowStatus, { announce = false } = {}) {
-    const changed = await run(async () => {
-      await nowFetch(nextStatus);
-      if (announce) nowSetStatus('当前' + (nextStatus === 'live' ? '展示中' : '已归档') + '近况：' + nowEntries.length + ' 条。');
+  function nowReload(nextStatus, label = '重试') {
+    return { label, run: () => void loadNow(nextStatus) };
+  }
+
+  function loadNow(nextStatus = nowStatus) {
+    return run(() => {
+      if (nextStatus !== nowStatus) nowSetStatus('');
+      return nowFetch(nextStatus);
     }, (error) => {
-      if (error.recoverable) showError(error.message, { label: '重试', run: () => void loadNow(nextStatus, { announce }) });
+      if (error.recoverable) showError(error.message, nowReload(nextStatus));
     });
-    return changed;
+  }
+
+  function nowWrite(write, onSaved, { refreshStatus = nowStatus, retryWrite, fromEditor = false } = {}) {
+    let saved = false;
+    return run(async () => {
+      nowSetStatus('');
+      const data = await write();
+      saved = true;
+      onSaved(data);
+      await nowFetch(refreshStatus);
+    }, (error) => {
+      if (error.recoverable) {
+        if (saved) showError(error.message, nowReload(refreshStatus));
+        else if (retryWrite) showError(error.message, { label: '重试', run: retryWrite });
+        else showError(error.message, nowReload(refreshStatus, '刷新列表'));
+      }
+      nowDraftError = fromEditor && !saved;
+    });
   }
 
   async function nowPatch(entry, body, message, act) {
-    await run(async () => {
-      const data = await adminFetch(nowApi + '/' + entry.id, {
-        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-      });
+    const changed = await nowWrite(() => adminFetch(nowApi + '/' + entry.id, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    }), (data) => {
+      nowSetStatus(message);
       // 列表里的 Pin/Unpin 命中正在编辑的同一条时，只同步置顶勾选和副标题时间，
       // 绝不用 nowFill 覆盖表单里尚未保存的正文、标签、分类和链接。
       if (nowEditing === entry.id && act === 'pin') {
         nowPin.checked = typeof data?.entry?.pinned === 'boolean' ? data.entry.pinned : Boolean(body.pinned);
         if (data?.entry?.updatedAt) {
-          nowEditorSub.textContent = '编号 #' + entry.id + ' · 更新于 ' + nowTime(data.entry.updatedAt);
+          nowEditorSub.textContent = nowSubtitle(data.entry);
         }
       }
-      nowSetStatus(message);
-      await nowFetch(nowStatus);
-      nowFocus(entry.id, act);
-    }, (error) => {
-      if (error.recoverable) showError(error.message, { label: '重试', run: () => void nowPatch(entry, body, message, act) });
-    });
+    }, { retryWrite: () => void nowPatch(entry, body, message, act) });
+    if (changed) nowFocus(entry.id, act);
   }
 
   async function nowMove(entry, act) {
@@ -823,33 +817,29 @@ const script = String.raw`
     const target = order.indexOf(neighbour.id);
     order[from] = neighbour.id;
     order[target] = entry.id;
-    await run(async () => {
-      await adminFetch(nowApi + '/reorder', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: nowStatus, ids: order }),
-      });
-      nowSetStatus('已将 #' + entry.id + (act === 'up' ? ' 上移' : ' 下移') + '，并保存。');
-      await nowFetch(nowStatus);
-      nowFocus(entry.id, act);
-    }, (error) => {
-      if (error.recoverable) showError(error.message, { label: '刷新列表', run: () => void loadNow(nowStatus, { announce: true }) });
+    const changed = await nowWrite(() => adminFetch(nowApi + '/reorder', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: nowStatus, ids: order }),
+    }), () => {
+      nowSetStatus(act === 'up' ? '已上移并保存。' : '已下移并保存。');
     });
+    if (changed) nowFocus(entry.id, act);
   }
 
   async function nowAct(entry, act) {
     if (act === 'edit') {
       nowFill(entry);
-      nowSetStatus('正在编辑 #' + entry.id + ' · 尚未保存。');
+      nowSetStatus('');
       nowText.focus();
       return;
     }
     if (act === 'pin') {
-      await nowPatch(entry, { pinned: !entry.pinned }, (entry.pinned ? '已取消置顶 #' : '已置顶 #') + entry.id + ' · 已保存。', 'pin');
+      await nowPatch(entry, { pinned: !entry.pinned }, entry.pinned ? '已取消置顶并保存。' : '已置顶并保存。', 'pin');
       return;
     }
     if (act === 'archive') {
       const next = entry.status === 'live' ? 'archived' : 'live';
-      await nowPatch(entry, { status: next }, (next === 'live' ? '已恢复展示 #' : '已归档 #') + entry.id + ' · 已保存。', 'archive');
+      await nowPatch(entry, { status: next }, next === 'live' ? '已恢复展示并保存。' : '已归档并保存。', 'archive');
       return;
     }
     await nowMove(entry, act);
@@ -884,26 +874,25 @@ const script = String.raw`
   }
 
   async function nowDelete(entry) {
-    await run(async () => {
-      await adminFetch(nowApi + '/' + entry.id, { method: 'DELETE' });
+    const changed = await nowWrite(() => adminFetch(nowApi + '/' + entry.id, { method: 'DELETE' }), () => {
+      nowSetStatus('已删除 #' + entry.id + ' · 已保存。');
       nowConfirmClose?.();
       if (nowEditing === entry.id) nowFill(null);
-      nowSetStatus('已删除 #' + entry.id + ' · 已保存。');
-      await nowFetch(nowStatus);
-      nowNew.focus({ preventScroll: true });
-    }, (error) => {
-      if (error.recoverable) showError(error.message, { label: '刷新列表', run: () => void loadNow(nowStatus, { announce: true }) });
     });
+    if (changed) nowNew.focus({ preventScroll: true });
   }
 
   function nowFail(message, field) {
+    nowSetStatus('');
     showError(message);
+    nowDraftError = true;
     if (!field) return;
     field.setAttribute('aria-invalid', 'true');
     field.focus();
   }
 
   async function nowSave() {
+    if (busy) return;
     const text = nowText.value.trim();
     if (!text) return nowFail('请先填写近况正文。', nowText);
     if (text.length > 200) return nowFail('近况正文不能超过 200 个字符。', nowText);
@@ -925,58 +914,51 @@ const script = String.raw`
       linkLabel: linkLabel || null,
     };
     const editing = nowEditing;
-    await run(async () => {
+    const retrySave = () => {
+      if (retry?.onclick === retrySave) void nowSave();
+    };
+    await nowWrite(() => adminFetch(editing === null ? nowApi : nowApi + '/' + editing, {
+      method: editing === null ? 'POST' : 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }), (data) => {
       if (editing === null) {
-        const created = await adminFetch(nowApi, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-        });
-        nowSetStatus('已保存 #' + (created?.entry?.id ?? '新条目') + '。');
+        nowSetStatus('已保存 #' + (data?.entry?.id ?? '新条目') + '。');
         nowFill(null);
-        await nowFetch('live');
       } else {
-        await adminFetch(nowApi + '/' + editing, {
-          method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-        });
         nowSetStatus('已保存 #' + editing + '。');
-        await nowFetch(nowStatus);
+        nowEditorSub.textContent = nowSubtitle(data.entry);
       }
-    }, (error) => {
-      if (error.recoverable) showError(error.message, { label: '重试', run: () => void nowSave() });
-    });
+    }, { refreshStatus: editing === null ? 'live' : nowStatus, retryWrite: retrySave, fromEditor: true });
   }
 
   nowForm.addEventListener('submit', (event) => {
     event.preventDefault();
     void nowSave();
   });
-  nowForm.addEventListener('input', (event) => {
-    const field = event.target;
-    if (field && typeof field.removeAttribute === 'function') field.removeAttribute('aria-invalid');
-    nowCount.textContent = nowText.value.trim().length + ' / 200';
-  });
+  nowForm.addEventListener('input', nowDraftChanged);
+  nowForm.addEventListener('change', nowDraftChanged);
   nowNew.addEventListener('click', () => {
     nowFill(null);
-    nowSetStatus('新建近况 · 尚未保存。');
+    nowSetStatus('');
     nowText.focus();
   });
   nowCancel.addEventListener('click', () => {
     nowFill(null);
-    nowSetStatus('已放弃未保存的更改。');
+    nowSetStatus('已取消编辑。');
     nowNew.focus();
   });
   nowFilters.forEach((filter) => filter.addEventListener('click', () => {
-    if (filter.dataset.status !== nowStatus) void loadNow(filter.dataset.status, { announce: true });
+    if (!nowLoaded || filter.dataset.status !== nowStatus) void loadNow(filter.dataset.status);
   }));
   viewButtons.forEach((button) => button.addEventListener('click', () => {
     const next = button.dataset.view;
-    if (next === nowView) return;
+    if (busy || next === nowView) return;
     applyView(next);
-    if (next === 'now') void loadNow(nowStatus, { announce: true });
-    else if (!list.children.length) void load(status, { announce: true });
+    if (next === 'now') void loadNow(nowStatus);
+    else if (!list.children.length) void load(status);
   }));
 
   nowFill(null);
-    nowSetStatus('选择一条近况进行编辑，或新建一条。');
   nowRoot.append(nowControls);
 
   if (tokenForm) {
@@ -1010,20 +992,15 @@ export function renderAdminPage(localMode: boolean): Response {
   <main class="shell">
     <header class="mast">
       <span class="brand"><span class="mark" aria-hidden="true">H</span>Haoo Blog</span>
+      <span class="mono mast-time">Asia/Shanghai · UTC+8</span>
       <span class="mono mast-label">管理后台</span>
     </header>
     <nav class="views" id="views" aria-label="管理视图" hidden>
       <button type="button" class="view" data-view="comments" aria-pressed="true">评论审核</button>
       <button type="button" class="view" data-view="now" aria-pressed="false">最近在忙</button>
     </nav>
-    <header class="hero"><h1>评论审核</h1><p id="hero-copy">查看并处理访客提交的评论。</p><p class="zh" id="hero-zh" lang="zh-CN" hidden>后台只填一条原文，<code>/about/</code> 与 <code>/zh/about/</code> 共用同一份近况；仅外框（NOW · 日期 · EARLIER）沿用英文，要读的句子用中文。</p></header>
+    <header class="hero"><h1>评论审核</h1></header>
     <div class="work">
-      <aside class="folio"><h2>日期与时间</h2><p class="mono">Asia/Shanghai · UTC+8</p>
-        <div id="folio-now" hidden>
-          <p class="mono">近况栏<br>/about/ · /zh/about/</p>
-          <p class="mono">公开读取：<br>GET /api/now</p>
-        </div>
-      </aside>
       <section class="workspace" aria-label="管理工作区">
         <div class="feedback">
           <p id="error" role="alert"></p>

@@ -302,12 +302,14 @@ describe('D1 Now routes', () => {
     querySelector('#views').children.find((button) => button.dataset.view === 'now').click();
     await settle();
     expect(querySelector('.hero h1').textContent).toBe('最近在忙');
-    expect(querySelector('#hero-copy').textContent).toBe('展示在关于页的轻近况条，每条一两句，最新置前。');
-    expect(querySelector('#hero-zh').hidden).toBe(false);
     expect(querySelector('#now-entries').children).toHaveLength(1);
-    expect(row().querySelector('.cat b').textContent).toBe('生活（Life）');
+    expect(querySelector('#now-editor-sub').hidden).toBe(true);
+    expect(querySelector('#now-status').textContent).toBe('');
+    expect(row().querySelector('.cat b').textContent).toBe('生活');
 
     action('edit').click();
+    expect(querySelector('#now-editor-sub').hidden).toBe(false);
+    expect(querySelector('#now-status').textContent).toBe('');
     expect(querySelector('#now-pin').checked).toBe(false);
     expect(querySelector('#now-text').value).toBe('原始近况');
     expect(querySelector('#now-cat').value).toBe('Life');
@@ -318,15 +320,18 @@ describe('D1 Now routes', () => {
     await settle();
     expect(querySelector('#now-pin').checked).toBe(true);
     expect(querySelector('#now-cat').value).toBe('Making');
-    expect(row().querySelector('.cat b').textContent).toBe('生活（Life）');
+    expect(row().querySelector('.cat b').textContent).toBe('生活');
     expect(querySelector('#now-text').value).toBe('未保存的新文本');
-    expect(querySelector('#now-editor-sub').textContent).toContain('编号 #' + created.id + ' · 更新于 ');
+    expect(querySelector('#now-editor-sub').textContent).toMatch(new RegExp('^#' + created.id + ' · \\d{2}/\\d{2} \\d{2}:\\d{2}$'));
     expect(action('pin').textContent).toBe('取消置顶');
+    expect(querySelector('#now-status').textContent).toBe('已置顶并保存。');
 
     save();
     await settle();
     await expect.poll(persisted, { timeout: 5000 }).toMatchObject({ id: created.id, text: '未保存的新文本', category: 'Making', pinned: true });
-    expect(row().querySelector('.cat b').textContent).toBe('制作（Making）');
+    expect(row().querySelector('.cat b').textContent).toBe('制作');
+    expect(querySelector('#now-status').textContent).toBe('已保存 #' + created.id + '。');
+    expect(querySelector('#now-editor-sub').textContent).toBe('#' + created.id + ' · ' + row().querySelector('time').textContent);
 
     action('pin').click();
     await settle();
@@ -337,6 +342,225 @@ describe('D1 Now routes', () => {
     save();
     await settle();
     await expect.poll(persisted, { timeout: 5000 }).toMatchObject({ id: created.id, text: '未保存的新文本', pinned: false });
+    querySelector('#now-cancel').click();
+    expect(querySelector('#now-editor-sub').hidden).toBe(true);
+    expect(querySelector('#now-editor-sub').textContent).toBe('');
+    expect(querySelector('#now-status').textContent).toBe('已取消编辑。');
+    querySelector('#views').children.find((button) => button.dataset.view === 'comments').click();
+    await settle();
+    expect(querySelector('#now-status').textContent).toBe('');
+    expect(querySelector('#notice').textContent).toBe('');
+  });
+
+  const livePath = adminPath + '?status=live';
+  const archivedPath = adminPath + '?status=archived';
+  const failure = '本地数据库暂不可用。';
+
+  async function openNowPage(failMethod) {
+    const requests = [];
+    const page = await worker.fetch(new Request('http://localhost:8787/admin'), env);
+    const fetcher = async (path, init) => {
+      const request = new Request('http://localhost:8787' + path, init);
+      if (!path.startsWith(adminPath)) return worker.fetch(request, env);
+      const { method } = request;
+      const fail = method === failMethod;
+      if (fail) failMethod = undefined;
+      const response = fail
+        ? Response.json({ success: false, error: { code: 'DATABASE_ERROR', message: failure, recoverable: true } }, { status: 500 })
+        : await worker.fetch(request, env);
+      requests.push([method, path, response.status]);
+      return response;
+    };
+    const { querySelector } = mountAdminPage(await page.text(), fetcher);
+    const settle = () => expect.poll(() => querySelector('#review').ariaBusy).toBe('false');
+    await settle();
+    querySelector('#views').children.find((button) => button.dataset.view === 'now').click();
+    await settle();
+    return { querySelector, settle, requests, failOnce(method) { failMethod = method; } };
+  }
+
+  it('首次加载失败时新建、取消都保留错误和重试，第二次 GET 显示预存近况', async () => {
+    const entry = await create('预存的近况');
+    const { querySelector, settle, requests } = await openNowPage('GET');
+    const expectFailure = () => {
+      expect(querySelector('#now-empty').hidden).toBe(true);
+      expect(querySelector('#error').textContent).toBe(failure);
+      expect(querySelector('#retry').hidden).toBe(false);
+    };
+    expectFailure();
+    querySelector('#now-new').click();
+    expectFailure();
+    querySelector('#now-cancel').click();
+    expectFailure();
+    querySelector('#now-text').value = '尚未发布的草稿';
+    querySelector('#now-editor').dispatch('input', { target: querySelector('#now-text') });
+    expectFailure();
+    expect(requests).toEqual([['GET', livePath, 500]]);
+    querySelector('#retry').click();
+    await settle();
+    expect(requests).toEqual([['GET', livePath, 500], ['GET', livePath, 200]]);
+    expect(querySelector('#error').textContent).toBe('');
+    expect(querySelector('#retry').hidden).toBe(true);
+    expect(querySelector('#now-empty').hidden).toBe(true);
+    expect(querySelector('#now-entries').children).toHaveLength(1);
+    expect(querySelector('#now-entries').querySelector('.message').textContent).toBe(entry.text);
+    expect(querySelector('#now-text').value).toBe('尚未发布的草稿');
+  });
+
+  it('切换筛选失败后可点击当前筛选恢复，空状态切换无提示', async () => {
+    const { querySelector, settle, requests, failOnce } = await openNowPage();
+    expect(querySelector('#now-empty').hidden).toBe(false);
+    expect(querySelector('#now-empty').textContent).toBe('暂无近况');
+    const archived = querySelector('#now-filters').children[1];
+    failOnce('GET');
+    archived.click();
+    await settle();
+    expect(archived.ariaPressed).toBe('true');
+    expect(querySelector('#now-empty').hidden).toBe(true);
+    expect(querySelector('#error').textContent).toBe(failure);
+    archived.click();
+    archived.click();
+    await settle();
+    expect(requests).toEqual([['GET', livePath, 200], ['GET', archivedPath, 500], ['GET', archivedPath, 200]]);
+    expect(querySelector('#now-empty').hidden).toBe(false);
+    expect(querySelector('#now-empty').textContent).toBe('暂无已归档近况');
+    expect(querySelector('#error').textContent).toBe('');
+    expect(querySelector('#now-status').textContent).toBe('');
+    querySelector('#views').children[0].click();
+    await settle();
+    for (const [index, label] of ['待审核', '已通过', '已拒绝'].entries()) {
+      querySelector('#filters').children[index].click();
+      await expect.poll(() => querySelector('#empty-title').textContent).toBe('暂无' + label + '评论');
+      expect(querySelector('#empty-title').hidden).toBe(false);
+      expect(querySelector('#notice').textContent).toBe('');
+    }
+  });
+
+  it.each([
+    ['取消后输入', true, 'input'],
+    ['直接输入', false, 'input'],
+    ['直接更改', false, 'change'],
+  ])('A 保存失败后%s草稿 B，旧重试不再写入', async (_, cancel, event) => {
+    const original = await create('原文 A');
+    const { querySelector, settle, requests } = await openNowPage('PATCH');
+    const editor = querySelector('#now-editor');
+    const field = querySelector('#now-text');
+    const retry = querySelector('#retry');
+    querySelector('#now-entries').querySelector('[data-act="edit"]').click();
+    field.value = '修改 A';
+    editor.dispatch('submit', { preventDefault() {} });
+    await settle();
+    expect(querySelector('#error').textContent).toBe(failure);
+    expect(retry.hidden).toBe(false);
+    const oldRetry = retry.onclick;
+    if (cancel) {
+      querySelector('#now-cancel').click();
+      expect(retry.onclick).toBeNull();
+    }
+    field.value = '草稿 B';
+    editor.dispatch(event, { target: field });
+    expect(querySelector('#error').textContent).toBe('');
+    expect(retry.hidden).toBe(true);
+    expect(retry.onclick).toBeNull();
+    retry.click();
+    oldRetry();
+    await settle();
+    expect(requests.filter(([method]) => method !== 'GET')).toEqual([['PATCH', adminPath + '/' + original.id, 500]]);
+    expect(await entries(await admin('?status=all'))).toEqual([original]);
+  });
+
+  it('改稿清除校验错误，保存失败后未改稿仍可重试', async () => {
+    const { querySelector, settle, requests } = await openNowPage('POST');
+    const editor = querySelector('#now-editor');
+    editor.dispatch('submit', { preventDefault() {} });
+    expect(querySelector('#error').textContent).toBe('请先填写近况正文。');
+    querySelector('#now-text').value = '保留的草稿';
+    editor.dispatch('input', { target: querySelector('#now-text') });
+    expect(querySelector('#error').textContent).toBe('');
+    editor.dispatch('submit', { preventDefault() {} });
+    await settle();
+    expect(querySelector('#error').textContent).toBe(failure);
+    querySelector('#retry').click();
+    await settle();
+    expect(requests.slice(1)).toEqual([['POST', adminPath, 500], ['POST', adminPath, 201], ['GET', livePath, 200]]);
+    expect(querySelector('#now-entries').querySelector('.message').textContent).toBe('保留的草稿');
+  });
+
+  it.each(['POST', 'PATCH'])('%s 保存成功后回读失败，保留回执且重试只 GET 一次', async (method) => {
+    const editing = method === 'PATCH';
+    if (editing) await create('修改前的近况');
+    const { querySelector, settle, requests, failOnce } = await openNowPage();
+    if (editing) {
+      querySelector('#now-entries').querySelector('[data-act="edit"]').click();
+    } else {
+      // 从归档筛选新建后应回读展示中的列表。
+      querySelector('#now-filters').children[1].click();
+      await settle();
+    }
+    const text = editing ? '修改后的近况' : '新建的近况';
+    querySelector('#now-text').value = text;
+    const start = requests.length;
+    failOnce('GET');
+    querySelector('#now-editor').dispatch('submit', { preventDefault() {} });
+    await settle();
+    const write = editing ? ['PATCH', adminPath + '/1', 200] : ['POST', adminPath, 201];
+    expect(requests.slice(start)).toEqual([write, ['GET', livePath, 500]]);
+    expect(querySelector('#now-status').textContent).toBe('已保存 #1。');
+    expect(querySelector('#now-empty').hidden).toBe(true);
+    const list = querySelector('#now-entries');
+    querySelector('#now-text').value = '下一份草稿';
+    querySelector('#now-editor').dispatch('change', { target: querySelector('#now-text') });
+    if (editing) {
+      expect(list.querySelector('.message').textContent).toBe('修改前的近况');
+      expect(list.querySelectorAll('button').map((button) => button.disabled)).toEqual([true, true, true, true, true, true]);
+      list.querySelector('[data-act="edit"]').click();
+      expect(querySelector('#now-text').value).toBe('下一份草稿');
+      expect(querySelector('#now-controls').disabled).toBe(false);
+      expect(querySelector('#now-filters').children.some((button) => button.disabled)).toBe(false);
+    }
+    expect(querySelector('#error').textContent).toBe(failure);
+    expect(querySelector('#retry').hidden).toBe(false);
+    expect(querySelector('#retry').disabled).toBe(false);
+    querySelector('#retry').click();
+    await settle();
+    expect(requests.slice(start)).toEqual([write, ['GET', livePath, 500], ['GET', livePath, 200]]);
+    expect(requests.filter(([verb]) => verb === method)).toHaveLength(1);
+    expect(querySelector('#now-status').textContent).toBe('已保存 #1。');
+    expect(querySelector('#error').textContent).toBe('');
+    expect(querySelector('#retry').hidden).toBe(true);
+    expect(querySelector('#now-entries').children).toHaveLength(1);
+    expect(querySelector('#now-entries').querySelector('.message').textContent).toBe(text);
+    expect(querySelector('#now-text').value).toBe('下一份草稿');
+    expect(list.querySelectorAll('button').filter((button) => button.disabled).map((button) => button.dataset.act)).toEqual(['up', 'down']);
+  });
+
+  it('新写入失败时清除上次成功回执，重试写入成功后只重试回读', async () => {
+    await create('置顶测试');
+    const { querySelector, settle, requests, failOnce } = await openNowPage();
+    const pin = () => querySelector('#now-entries').querySelector('[data-act="pin"]');
+    pin().click();
+    await settle();
+    expect(querySelector('#now-status').textContent).toBe('已置顶并保存。');
+    failOnce('PATCH');
+    pin().click();
+    expect(querySelector('#now-status').textContent).toBe('');
+    await settle();
+    expect(querySelector('#error').textContent).toBe(failure);
+    expect(querySelector('#now-status').textContent).toBe('');
+    failOnce('GET');
+    querySelector('#retry').click();
+    await settle();
+    expect(querySelector('#now-status').textContent).toBe('已取消置顶并保存。');
+    expect(querySelector('#error').textContent).toBe(failure);
+    expect(pin().disabled).toBe(true);
+    querySelector('#now-filters').children[0].click();
+    await settle();
+    expect(requests.slice(3)).toEqual([
+      ['PATCH', adminPath + '/1', 500], ['PATCH', adminPath + '/1', 200], ['GET', livePath, 500], ['GET', livePath, 200],
+    ]);
+    expect(pin().textContent).toBe('置顶');
+    expect(pin().disabled).toBe(false);
+    expect(querySelector('#now-status').textContent).toBe('已取消置顶并保存。');
   });
 });
 
@@ -373,7 +597,7 @@ function mountAdminPage(html, fetch) {
       tagName: String(tag).toLowerCase(),
       children: [], dataset: {}, hidden: false, textContent: '', value: '', removed: false,
       addEventListener(type, callback) { events.set(type, callback); },
-      click() { events.get('click')?.(); },
+      click() { events.get('click')?.(); this.onclick?.(); },
       dispatch(type, event = {}) { events.get(type)?.(event); },
       append(...nodes) { this.children.push(...nodes); },
       replaceChildren(...nodes) { this.children = [...nodes]; },
@@ -386,15 +610,24 @@ function mountAdminPage(html, fetch) {
       focus() {},
     };
   }
-  const ids = new Map(['#review-controls', '#status', '#comments', '#refresh', '#more', '#token-form', '#token', '#review', '#notice', '#error',
-    '#now', '#views', '.hero h1', '#hero-copy', '#hero-zh', '#folio-now',
+  const ids = new Map(['#review-controls', '#status', '#comments', '#refresh', '#more', '#token-form', '#token', '#review', '#notice', '#error', '#retry',
+    '#now', '#views', '.hero h1',
     '#now-controls', '#now-filters', '#now-entries', '#now-empty', '#now-status', '#now-new', '#now-editor',
-    '#now-editor-title', '#now-editor-sub', '#now-cat', '#now-tags', '#now-text', '#now-count',
+    '#now-editor-title', '#now-editor-sub', '#now-cat', '#now-tags', '#now-text', '#now-count', '#pager', '#empty-title', '#filters',
     '#now-link', '#now-label', '#now-pin', '#now-cancel']
     .map((id) => [id, element()]));
   const querySelector = (id) => ids.get(id);
   const fieldset = element();
   ids.get('#token-form').querySelector = () => fieldset;
+  for (const selector of ['#filters', '#now-filters']) {
+    const group = html.match(new RegExp('id="' + selector.slice(1) + '"([^]*?)</div>'))[1];
+    for (const [, status, label] of group.matchAll(/data-status="([^"]+)"[^>]*>([^<]+)<\/button>/g)) {
+      const button = element('button');
+      button.dataset.status = status;
+      button.textContent = label;
+      ids.get(selector).children.push(button);
+    }
+  }
   for (const view of ['comments', 'now']) {
     const button = element('button');
     button.className = 'view';
@@ -522,7 +755,11 @@ describe('D1 评论审核事务', () => {
     expect(audits().map(({ action }) => action)).toEqual(['reject']);
 
     querySelector('#refresh').click();
-    await expect.poll(() => querySelector('#notice').textContent).toContain('当前列表没有评论');
+    await expect.poll(() => ({
+      rows: querySelector('#comments').children.length,
+      hidden: querySelector('#empty-title').hidden,
+      title: querySelector('#empty-title').textContent,
+    })).toEqual({ rows: 0, hidden: false, title: '暂无待审核评论' });
     expect(querySelector('#error').textContent).toBe('');
   });
 });

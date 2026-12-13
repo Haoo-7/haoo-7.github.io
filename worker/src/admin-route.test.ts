@@ -230,20 +230,32 @@ describe('admin routes', () => {
     const html = await expectAdminPage(await worker.fetch(request(localUrl, '/admin'), env));
     expect(html).toContain('data-view="comments" aria-pressed="true">评论审核</button>');
     expect(html).toContain('data-view="now" aria-pressed="false">最近在忙</button>');
-    expect(html).toContain('后台只填一条原文，<code>/about/</code> 与 <code>/zh/about/</code> 共用同一份近况；仅外框（NOW · 日期 · EARLIER）沿用英文，要读的句子用中文。');
+    expect(html).not.toContain('hero-zh');
+    expect(html).not.toContain('hero-copy');
+    expect(html).not.toContain('folio');
     const categories = html.match(/<select id="now-cat">([\s\S]*?)<\/select>/)?.[1];
     expect(categories?.trim()).toBe([
-      '<option value="Making">制作（Making）</option>',
-      '<option value="Reading">阅读（Reading）</option>',
-      '<option value="History">历史（History）</option>',
-      '<option value="Game">游戏（Game）</option>',
-      '<option value="Life">生活（Life）</option>',
+      '<option value="Making">制作</option>',
+      '<option value="Reading">阅读</option>',
+      '<option value="History">历史</option>',
+      '<option value="Game">游戏</option>',
+      '<option value="Life">生活</option>',
     ].join(''));
     expect(html).toContain('data-status="live" aria-pressed="true">展示中</button>');
     expect(html).toContain('data-status="archived" aria-pressed="false">已归档</button>');
     expect(html).toContain('新建近况');
-    expect(html).toContain('链接（选填）');
-    expect(html).toContain('置顶显示');
+    expect(html).toContain('<label for="now-tags">标签</label>');
+    expect(html).toContain('<label for="now-link">链接</label>');
+    expect(html).toContain('<label for="now-label">链接文字</label>');
+    expect(html).toContain('placeholder="逗号分隔"');
+    expect(html).toContain('placeholder="https:// 或 /path"');
+    expect(html).toContain('置顶</span>');
+    expect(html).toContain('id="now-editor-sub" hidden');
+    expect(html).toContain('class="mono mast-time">Asia/Shanghai · UTC+8</span>');
+    expect(html).not.toContain('建议');
+    expect(html).not.toContain('草稿 · 提交后保存');
+    expect(html).not.toContain('选择一条近况');
+    expect(html).not.toContain('已显示 ');
     expect(html).toContain('0 / 200');
     expect(html).toContain("const nowApi = '/api/admin/now'");
     expect(html).toContain("adminFetch(nowApi + '/reorder'");
