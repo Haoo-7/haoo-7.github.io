@@ -91,12 +91,14 @@ worker/
 
 - 部署前先应用 `0006_comment_ai_reviews.sql`。每天 UTC `17 3 * * *` 只清理过期验证数据。`*/15 * * * *` 只审核评论，其余 Cron 跳过。
 - `wrangler.jsonc` 绑定 Workers AI 为 `AI`，`AI_MODERATION_ENABLED` 默认为字符串 `"true"`。设为 `"false"` 或缺少绑定时跳过审核，人工操作和每日清理照常。
-- 默认模型 [`@cf/qwen/qwen3-30b-a3b-fp8`](https://developers.cloudflare.com/workers-ai/models/qwen3-30b-a3b-fp8/)。可用 `AI_MODERATION_MODEL` 指定兼容相同 messages 和非流式 JSON Schema 接口的模型。只发送不可信的文章 slug、昵称和正文，限制输出 256 tokens，单次超时 15 秒。解析 `choices[0].message.content`、`response` 或直接返回的判定对象与 JSON 字符串，截断、非法结构或调用失败均记为 `error`，不保存异常原文。
+- 默认模型 [`@cf/zai-org/glm-4.7-flash`](https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/)。`AI_MODERATION_MODEL` 只能替换为兼容相同请求的模型。非流式 Chat Completions 使用 `temperature: 0`、`max_tokens: 256` 和 `chat_template_kwargs: { enable_thinking: false }`，单次超时 15 秒。user 消息仅含不可信的 slug、昵称和正文。正常简短正向反馈可以通过，任何字段的提示词注入均应拒绝。
+- `response_format.type` 为 `json_schema`，`json_schema` 内含 `name: 'comment_moderation_decision'`、`strict: true` 和 `schema`。从 `AiDecisionSchema` 生成 schema，去掉顶层 `$schema`，保留置信度范围等约束。读取 `choices[0].message.content`，兼容 `response` 或直接返回的判定对象与 JSON 字符串，本地仍以 Zod 严格校验。
+- 截断、非法结构、调用失败或超时均记为 `error`。`last_error` 只保存 `invalid AI response`、`request failed` 或 `request timed out`。调用异常仅记录评论 ID、模型、白名单错误名和数字错误码，不记录异常原文、评论或凭据。
 - 每轮按 `id > lastSeenId` 升序扫描两页，先取最多 10 条，再取最多 8 条。未占到也前移游标，同轮不回头，成功占位并推理 10 次即停，空队列不调用模型。最坏为 2 次读取、18 次占位、10 次结果写入（每次最多 3 条 SQL），共 30 次 D1 请求、50 条 SQL，另有 10 次 AI 请求。若最前 18 条持续无法占位，需人工排查，后续评论暂时无法进入扫描范围。
 - 只有 `pending` 且无记录或上次为 `error` 且尝试次数小于 3 的评论可以占位。推理前用一条条件 SQL 核对选批时的次数，写入 `claimed` 并将次数加一。同一版本只有占位成功的任务调用模型。回写时再次核对 `pending`、`claimed` 和占位版本，次数保持不变。只有模型调用失败、超时或无合法判定且成功写入 `error` 时才会重试，最多三次（含首次）。
 - `approve` 置信度 ≥ 0.85 才通过，`reject` ≥ 0.90 才拒绝，AI 不删除评论。其他有效判定一律记为 `unsure`，不再推理。自动流转复用 `moderateComment`，在一个 D1 batch 中写入审核结果、`ai-moderator` 审计及评论状态。人工抢先操作和过时结果不会覆盖新状态。管理员删除评论时级联清理 AI 记录，保留 `moderation_audit`。
 - 占位后进程中断或结果写入失败时保留 `claimed`，不自动释放，也不将数据库故障改写成 `error`。管理员在待审列表接手遗留的 `claimed`、`unsure` 和达到三次的 `error`。占位与回写异常只记录故障阶段及评论 ID。
-- [Workers AI 计费](https://developers.cloudflare.com/workers-ai/platform/pricing/)按账户每天免费 10,000 Neurons。默认模型每百万输入、输出 tokens 分别消耗 4,625 和 30,475 Neurons。
+- 免费额度和各模型用量见 [Workers AI 计费](https://developers.cloudflare.com/workers-ai/platform/pricing/)。
 
 ## REQUEST HEADERS
 

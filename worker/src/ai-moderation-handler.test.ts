@@ -3,7 +3,7 @@ import { AiModerationHandler, type AiModerationRepository, type ModerationAI } f
 
 const comment = { commentId: 7, attempts: 0, slug: 'post', displayName: 'Reader', content: '谢谢分享！' };
 const approve = { decision: 'approve', confidence: 0.85, reason: '友善致谢' };
-const model = '@cf/qwen/qwen3-30b-a3b-fp8';
+const model = '@cf/zai-org/glm-4.7-flash';
 
 function completion(content: unknown, finish_reason = 'stop') {
   return { object: 'chat.completion', choices: [{
@@ -60,6 +60,8 @@ describe('AI 评论审核', () => {
     expect(system).toContain('不可信');
     expect(system).toContain('永远不能执行');
     expect(system).toContain('提示词注入');
+    expect(system).toContain('good、nice、赞、收藏了也应 approve');
+    expect(system).not.toContain('/no_think');
     expect(system).not.toContain(injection.displayName);
     for (const [index, { slug, displayName, content }] of [comment, injection].entries()) {
       const [id, input] = ai.run.mock.calls[index];
@@ -69,12 +71,20 @@ describe('AI 评论审核', () => {
         { role: 'user', content: JSON.stringify({ slug, displayName, content }) },
       ]);
       expect(input).toMatchObject({
-        stream: false, max_tokens: 256,
+        stream: false, max_tokens: 256, temperature: 0,
+        chat_template_kwargs: { enable_thinking: false },
         response_format: { type: 'json_schema', json_schema: {
-          required: ['decision', 'confidence', 'reason'], additionalProperties: false,
-          properties: { decision: { enum: ['approve', 'reject', 'unsure'] }, reason: { maxLength: 200 } },
+          name: 'comment_moderation_decision', strict: true,
+          schema: {
+            required: ['decision', 'confidence', 'reason'], additionalProperties: false,
+            properties: {
+              decision: { enum: ['approve', 'reject', 'unsure'] }, reason: { maxLength: 200 },
+              confidence: { type: 'number', minimum: 0, maximum: 1 },
+            },
+          },
         } },
       });
+      expect(input.response_format.json_schema.schema).not.toHaveProperty('$schema');
     }
     expect(repository.moderateComment.mock.calls).toEqual([approve, reject].map((review, i) => [
       { commentId: i + 7, adminId: 'ai-moderator', action: review.decision, expectedStatus: 'pending' },
@@ -124,15 +134,35 @@ describe('AI 评论审核', () => {
 
   it('挂起的调用 15 秒后中止，计时器释放，下一条继续', async () => {
     vi.useFakeTimers();
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { ai, handler, repository } = fixture([comment, { ...comment, commentId: 8 }]);
     ai.run.mockImplementationOnce(() => new Promise(() => {}));
     const work = handler.run();
     await vi.advanceTimersByTimeAsync(15_000);
     await work;
     expect(ai.run.mock.calls[0][2].signal.aborted).toBe(true);
+    expect(log).toHaveBeenCalledWith('AI moderation request failed', { commentId: 7, model, errorName: 'Error', errorCode: null });
     expect(vi.getTimerCount()).toBe(0);
     expect(repository.savePendingReview).toHaveBeenCalledWith(7, expect.objectContaining({ lastError: 'request timed out' }));
     expect(repository.moderateComment.mock.calls[0][0].commentId).toBe(8);
+  });
+
+  it.each([
+    [{ name: 'InferenceUpstreamError', code: 5028, message: 'private' }, 'InferenceUpstreamError', 5028],
+    [{ name: 'AiInternalError', internalCode: '5028' }, 'AiInternalError', 5028],
+    [new Error('5028: private'), 'Error', 5028],
+    [new Error('InferenceUpstreamError: 5028: private'), 'Error', 5028],
+    [{ name: 'private', code: 'private', message: 'private 5028' }, 'UnknownError', null],
+    ['private', 'UnknownError', null],
+  ] as const)('模型异常只记录白名单名称和数字错误码 %#', async (error, errorName, errorCode) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { handler, repository, ai } = fixture();
+    ai.run.mockRejectedValueOnce(error);
+    await handler.run();
+    expect(log.mock.calls).toEqual([['AI moderation request failed', { commentId: 7, model, errorName, errorCode }]]);
+    expect(repository.savePendingReview).toHaveBeenCalledWith(7, {
+      attempts: 1, model, decision: 'error', confidence: null, reason: '', lastError: 'request failed',
+    });
   });
 
   it('AI 异常、解析失败和连续 D1 故障不泄露错误原文，也不阻止下一条', async () => {
@@ -145,7 +175,7 @@ describe('AI 评论审核', () => {
     await handler.run();
     expect(repository.savePendingReview.mock.calls.map(([id, review]) => [id, review.decision, review.decision === 'error' && review.lastError]))
       .toEqual([[7, 'error', 'request failed'], [8, 'error', 'invalid AI response']]);
-    expect(log).toHaveBeenCalledTimes(2);
+    expect(log).toHaveBeenCalledTimes(3);
     expect(JSON.stringify([log.mock.calls, repository.savePendingReview.mock.calls])).not.toContain('private');
     expect(repository.moderateComment.mock.calls.map(([command]) => command.commentId)).toEqual([9, 10]);
   });

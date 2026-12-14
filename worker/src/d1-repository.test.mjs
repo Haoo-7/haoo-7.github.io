@@ -769,7 +769,7 @@ describe('D1 AI 评论审核', () => {
   let sqlite;
   let repository;
   let DB;
-  const model = '@cf/test';
+  const model = '@cf/zai-org/glm-4.7-flash';
   const verdict = (decision, attempts = 1) => ({ attempts, model, decision, confidence: 0.95, reason: '分类' });
   const error = (attempts = 1) => ({
     attempts, model, decision: 'error', confidence: null, reason: '', lastError: 'request failed',
@@ -787,7 +787,7 @@ describe('D1 AI 评论审核', () => {
   const claim = (id, attempts = 0) => repository.claimAiReview(id, attempts, model);
   const publicComments = async () => (await repository.getEngagement({ slug: 'post', visitorId: VISITOR_ID })).comments;
   const approved = { response: { decision: 'approve', confidence: 0.99, reason: '正常' } };
-  const tick = (run) => worker.scheduled({ cron: '*/15 * * * *' }, { DB, AI: { run }, AI_MODERATION_MODEL: model });
+  const tick = (run) => worker.scheduled({ cron: '*/15 * * * *' }, { DB, AI: { run } });
 
   beforeEach(() => {
     sqlite = openDatabase();
@@ -817,6 +817,7 @@ describe('D1 AI 评论审核', () => {
   });
 
   it('多轮 Cron 只重试 error，第三次后停止，低分和 unsure 永远待人工', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     add(1); add(2); add(3);
     const run = vi.fn(async () => { throw new Error('private'); })
       .mockResolvedValueOnce({ response: 'invalid' })
@@ -829,6 +830,7 @@ describe('D1 AI 评论审核', () => {
     }
     await tick(run);
     expect(run).toHaveBeenCalledTimes(5);
+    expect(log).toHaveBeenCalledTimes(2);
     expect(review(2)).toMatchObject({ decision: 'unsure', attempts: 1, confidence: 0.7 });
     expect(review(3)).toMatchObject({ decision: 'unsure', attempts: 1 });
     expect([1, 2, 3].map(status)).toEqual(['pending', 'pending', 'pending']);
@@ -965,7 +967,8 @@ describe('D1 AI 评论审核', () => {
     const blocked = failure === 'claimed';
     expect(rounds).toEqual(blocked ? [1, 0, 0, 0] : [10, 1, 0, 0]);
     expect(calls).toEqual([...Array(10).fill(blocked ? 0 : 1), 1]);
-    expect(log).toHaveBeenCalledTimes(blocked ? 40 : 10);
+    expect(log.mock.calls.filter(([message]) => message === 'AI moderation request failed')).toHaveLength(failure === 'error' ? 10 : 0);
+    expect(log.mock.calls.filter(([message]) => message !== 'AI moderation request failed')).toHaveLength(blocked ? 40 : 10);
     for (let id = 1; id <= 10; id++) {
       expect(status(id)).toBe('pending');
       if (blocked) expect(review(id)).toBeUndefined();
@@ -979,16 +982,21 @@ describe('D1 AI 评论审核', () => {
 
   it.each(['timeout', 'exception'])('模拟 AI %s，只有成功落库的 error 可重试，四轮只计三次', async (failure) => {
     add(1);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.useFakeTimers();
     const run = vi.fn(async () => {
       if (failure === 'timeout') return new Promise(() => {});
-      throw new Error('private');
+      throw new Error('5028: private');
     });
     for (const attempts of [1, 2, 3, 3]) {
       const work = tick(run);
       await vi.advanceTimersByTimeAsync(15_000);
       await work;
       expect(run).toHaveBeenCalledTimes(attempts);
+      expect(log).toHaveBeenCalledTimes(attempts);
+      expect(log).toHaveBeenLastCalledWith('AI moderation request failed', {
+        commentId: 1, model, errorName: 'Error', errorCode: failure === 'timeout' ? null : 5028,
+      });
       expect(review(1)).toMatchObject({ attempts, decision: 'error', confidence: null,
         last_error: failure === 'timeout' ? 'request timed out' : 'request failed' });
     }

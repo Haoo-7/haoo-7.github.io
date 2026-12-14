@@ -228,6 +228,25 @@ describe('scheduled', () => {
 
   afterEach(() => { vi.restoreAllMocks(); });
 
+  it('默认审核 Cron 使用 GLM 处理简短正向反馈并解析 Chat Completions', async () => {
+    vi.spyOn(D1EngagementRepository.prototype, 'listAiCandidates').mockResolvedValue([
+      { commentId: 2, attempts: 0, slug: 'ai-assisted-learning', displayName: 'Haoo', content: 'good' },
+    ]);
+    const claim = vi.spyOn(D1EngagementRepository.prototype, 'claimAiReview').mockResolvedValue(true);
+    const moderate = vi.spyOn(D1EngagementRepository.prototype, 'moderateComment').mockResolvedValue(null);
+    const model = '@cf/zai-org/glm-4.7-flash';
+    const verdict = { decision: 'approve', confidence: 0.95, reason: 'Positive feedback' };
+    const run = vi.fn().mockResolvedValue({ object: 'chat.completion', choices: [{
+      finish_reason: 'stop', message: { role: 'assistant', content: JSON.stringify(verdict) },
+    }] });
+    await worker.scheduled({ cron: '*/15 * * * *', scheduledTime: 0, noRetry() {} }, { DB, AI: { run } });
+    expect(claim).toHaveBeenCalledWith(2, 0, model);
+    expect(run.mock.calls[0][0]).toBe(model);
+    expect(moderate).toHaveBeenCalledWith({
+      commentId: 2, action: 'approve', adminId: 'ai-moderator', expectedStatus: 'pending',
+    }, { ...verdict, model, attempts: 1 });
+  });
+
   it.each([
     ['17 3 * * *', 'true', true, 1, 0],
     ['17 3 * * *', 'false', false, 1, 0],
