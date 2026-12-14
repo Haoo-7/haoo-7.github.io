@@ -19,7 +19,8 @@ worker/
 │   ├── verification-handler.ts # 邮箱验证码与共用的 90 天会话
 │   ├── wechat-verification-handler.ts # 公众号挑战、限流与会话领取
 │   ├── wechat-handler.ts   # 微信签名、限长 XML 解析与被动回复
-│   ├── admin-handler.ts    # 评论审核
+│   ├── admin-handler.ts    # 人工评论审核
+│   ├── ai-moderation-handler.ts # 定时 AI 评论审核与错误处理
 │   ├── admin-route.ts      # 管理员鉴权后分发评论审核和近况管理请求
 │   ├── now-handler.ts      # 近况公开读取与管理操作
 │   ├── testing/fixtures.ts # 单元测试内存仓储
@@ -27,14 +28,16 @@ worker/
 │   ├── d1-repository.test.mjs # Node 内置 SQLite 集成测试
 │   └── contracts/          # Zod schema + TypeScript type
 │       ├── engagement.ts   # 互动、身份验证与通用错误契约
+│       ├── ai-moderation.ts # 待审评论、模型输出与审核记录契约
 │       └── now.ts          # 近况输入、列表筛选与输出实体
 ├── migrations/             # D1 SQL 迁移
 │   ├── 0001_engagement.sql # 互动表与索引
 │   ├── 0002_comment_verification.sql # 邮箱验证码与评论会话
 │   ├── 0003_moderation_audit.sql # 审核日志
 │   ├── 0004_wechat_verification.sql # 公众号挑战与索引
-│   └── 0005_now_entries.sql # 近况条目与公开列表排序索引
-├── wrangler.jsonc          # 独立 API、D1 绑定与每日清理
+│   ├── 0005_now_entries.sql # 近况条目与公开列表排序索引
+│   └── 0006_comment_ai_reviews.sql # AI 审核记录与待审索引
+├── wrangler.jsonc          # 独立 API、D1 与 AI 绑定、两项 Cron
 ├── API.md                  # 前端请求、响应与错误约定
 ├── tsconfig.json           # 独立 tsconfig（不继承根 tsconfig）
 └── package.json            # 独立依赖与命令
@@ -50,6 +53,7 @@ worker/
 | 阅读量处理 | `src/engagement-handler.ts` |
 | 数据读取 | `src/reader-handler.ts` |
 | 数据库层 | `src/d1-repository.ts` |
+| AI 审核与人工接手 | `src/ai-moderation-handler.ts`、`src/contracts/ai-moderation.ts`、`src/d1-repository.ts` |
 | 类型契约 | `src/contracts/engagement.ts`、`src/contracts/now.ts` |
 | 近况读写与排序 | `src/now-handler.ts`、`src/d1-repository.ts` |
 | 管理员路由与鉴权 | `src/admin-route.ts`、`src/admin-auth.ts` |
@@ -82,6 +86,17 @@ worker/
 - 生产环境评论状态默认为 `pending`，本地开发自动 `approved`
 - Turnstile 人机验证仅在 production 环境下启用，需配置 `TURNSTILE_SECRET_KEY` 绑定到 `WorkerEnv`
 - SQLite 集成测试使用 Node 内置 `node:sqlite`（Node 22.13+，当前环境 Node 24），无需新增依赖，不改变 Worker 的类型环境
+
+## AI COMMENT MODERATION
+
+- 部署前先应用 `0006_comment_ai_reviews.sql`。每天 UTC `17 3 * * *` 只清理过期验证数据。`*/15 * * * *` 只审核评论，其余 Cron 跳过。
+- `wrangler.jsonc` 绑定 Workers AI 为 `AI`，`AI_MODERATION_ENABLED` 默认为字符串 `"true"`。设为 `"false"` 或缺少绑定时跳过审核，人工操作和每日清理照常。
+- 默认模型 [`@cf/qwen/qwen3-30b-a3b-fp8`](https://developers.cloudflare.com/workers-ai/models/qwen3-30b-a3b-fp8/)。可用 `AI_MODERATION_MODEL` 指定兼容相同 messages 和非流式 JSON Schema 接口的模型。只发送不可信的文章 slug、昵称和正文，限制输出 256 tokens，单次超时 15 秒。解析 `choices[0].message.content`、`response` 或直接返回的判定对象与 JSON 字符串，截断、非法结构或调用失败均记为 `error`，不保存异常原文。
+- 每轮按 `id > lastSeenId` 升序扫描两页，先取最多 10 条，再取最多 8 条。未占到也前移游标，同轮不回头，成功占位并推理 10 次即停，空队列不调用模型。最坏为 2 次读取、18 次占位、10 次结果写入（每次最多 3 条 SQL），共 30 次 D1 请求、50 条 SQL，另有 10 次 AI 请求。若最前 18 条持续无法占位，需人工排查，后续评论暂时无法进入扫描范围。
+- 只有 `pending` 且无记录或上次为 `error` 且尝试次数小于 3 的评论可以占位。推理前用一条条件 SQL 核对选批时的次数，写入 `claimed` 并将次数加一。同一版本只有占位成功的任务调用模型。回写时再次核对 `pending`、`claimed` 和占位版本，次数保持不变。只有模型调用失败、超时或无合法判定且成功写入 `error` 时才会重试，最多三次（含首次）。
+- `approve` 置信度 ≥ 0.85 才通过，`reject` ≥ 0.90 才拒绝，AI 不删除评论。其他有效判定一律记为 `unsure`，不再推理。自动流转复用 `moderateComment`，在一个 D1 batch 中写入审核结果、`ai-moderator` 审计及评论状态。人工抢先操作和过时结果不会覆盖新状态。管理员删除评论时级联清理 AI 记录，保留 `moderation_audit`。
+- 占位后进程中断或结果写入失败时保留 `claimed`，不自动释放，也不将数据库故障改写成 `error`。管理员在待审列表接手遗留的 `claimed`、`unsure` 和达到三次的 `error`。占位与回写异常只记录故障阶段及评论 ID。
+- [Workers AI 计费](https://developers.cloudflare.com/workers-ai/platform/pricing/)按账户每天免费 10,000 Neurons。默认模型每百万输入、输出 tokens 分别消耗 4,625 和 30,475 Neurons。
 
 ## REQUEST HEADERS
 

@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker, { handleApiRequest } from './index';
+import { D1EngagementRepository } from './d1-repository';
 import { sha256 } from './verification';
 import { apiRequest, createFixture, ORIGIN, postJson, VISITOR_ID } from './testing/fixtures';
 
@@ -218,5 +219,33 @@ describe('独立 API 与 CORS', () => {
     const { context } = createFixture();
     const response = await handleApiRequest(apiRequest(path, { method, headers: { Origin: ORIGIN, 'X-Visitor-Id': VISITOR_ID } }), context);
     expect(response.headers.has('Set-Cookie')).toBe(false);
+  });
+});
+
+describe('scheduled', () => {
+  const unused = () => { throw new Error('Unexpected D1 query'); };
+  const DB: D1Database = { prepare: unused, batch: unused, exec: unused, withSession: unused, dump: unused };
+
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it.each([
+    ['17 3 * * *', 'true', true, 1, 0],
+    ['17 3 * * *', 'false', false, 1, 0],
+    ['*/15 * * * *', 'true', true, 0, 1],
+    ['*/15 * * * *', undefined, true, 0, 1],
+    ['*/15 * * * *', 'false', true, 0, 0],
+    ['*/15 * * * *', 'true', false, 0, 0],
+    ['0 * * * *', 'true', true, 0, 0],
+    ['*/15 * * * * ', 'true', true, 0, 0],
+  ] as const)('只按精确 cron、开关和绑定执行 %s %s %s', async (cron, enabled, bound, cleanups, batches) => {
+    const cleanup = vi.spyOn(D1EngagementRepository.prototype, 'cleanupExpiredVerification').mockResolvedValue();
+    const list = vi.spyOn(D1EngagementRepository.prototype, 'listAiCandidates').mockResolvedValue([]);
+    const run = vi.fn();
+    await worker.scheduled({ cron, scheduledTime: 0, noRetry() {} }, {
+      DB, AI: bound ? { run } : undefined, AI_MODERATION_ENABLED: enabled,
+    });
+    expect(cleanup).toHaveBeenCalledTimes(cleanups);
+    expect(list).toHaveBeenCalledTimes(batches);
+    expect(run).not.toHaveBeenCalled();
   });
 });

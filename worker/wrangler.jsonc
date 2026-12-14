@@ -15,8 +15,10 @@
       "migrations_dir": "migrations"
     }
   ],
-  "triggers": { "crons": ["17 3 * * *"] },
+  "ai": { "binding": "AI" },
+  "triggers": { "crons": ["17 3 * * *", "*/15 * * * *"] },
   "vars": {
+    "AI_MODERATION_ENABLED": "true",
     "ALLOWED_ORIGINS": "https://haoo-7.github.io,http://localhost:4321,http://127.0.0.1:4321"
   }
 }

@@ -1,4 +1,9 @@
 import type { CreateCommentCommand, EngagementData, ModerationStatus, PublicComment, VisitorCommand } from './contracts/engagement';
+import type { AiModerationRepository } from './ai-moderation-handler';
+import {
+  AiActionReviewSchema, AiCandidateSchema, AiClaimSchema, AiPendingReviewSchema,
+  type AiActionReview, type AiCandidate, type AiPendingReview,
+} from './contracts/ai-moderation';
 import type { ApiRepository } from './index';
 import type {
   EmailCodeRecord,
@@ -95,7 +100,7 @@ function toNowEntry(row: NowRow): NowEntry {
 
 const NOW_TIMESTAMP = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
 
-export class D1EngagementRepository implements ApiRepository, EmailVerificationRepository, AdminRepository, WechatVerificationRepository {
+export class D1EngagementRepository implements ApiRepository, EmailVerificationRepository, AdminRepository, AiModerationRepository, WechatVerificationRepository {
   constructor(private readonly database: D1Database) {}
 
   async listNowEntries(status: NowListStatus, limit = -1): Promise<NowList> {
@@ -453,10 +458,63 @@ export class D1EngagementRepository implements ApiRepository, EmailVerificationR
     };
   }
 
-  async moderateComment({ commentId, adminId, action, expectedStatus }: ModerationCommand) {
+  async listAiCandidates(lastSeenId = 0, limit = 10): Promise<AiCandidate[]> {
+    const rows = await this.database.prepare(`
+      SELECT c.id AS commentId, c.slug, c.display_name AS displayName, c.content,
+             COALESCE(r.attempts, 0) AS attempts
+      FROM comments c LEFT JOIN comment_ai_reviews r ON r.comment_id = c.id
+      WHERE c.status = 'pending' AND c.id > ?
+        AND (r.comment_id IS NULL OR (r.decision = 'error' AND r.attempts < 3))
+      ORDER BY c.id ASC LIMIT ?
+    `).bind(lastSeenId, limit).all();
+    if (!rows.success) throw new Error('AI moderation queue read failed');
+    return AiCandidateSchema.array().parse(rows.results);
+  }
+
+  async claimAiReview(commentId: number, expectedAttempts: number, model: string): Promise<boolean> {
+    if (expectedAttempts >= 3) return false;
+    const claim = AiClaimSchema.parse({ decision: 'claimed', attempts: expectedAttempts + 1, model });
+    // The LEFT JOIN distinguishes a new comment (version 0) from a failed
+    // attempt. The same snapshot can win only once, even across overlapping runs.
+    const result = await this.database.prepare(`
+      INSERT INTO comment_ai_reviews (comment_id, decision, model, attempts)
+      SELECT c.id, ?, ?, ? FROM comments c
+      LEFT JOIN comment_ai_reviews r ON r.comment_id = c.id
+      WHERE c.id = ? AND c.status = 'pending' AND COALESCE(r.attempts, 0) = ?
+        AND (r.comment_id IS NULL OR (r.decision = 'error' AND r.attempts < 3))
+      ON CONFLICT(comment_id) DO UPDATE SET
+        decision = excluded.decision, model = excluded.model, attempts = excluded.attempts,
+        confidence = NULL, reason = '', last_error = NULL, updated_at = CURRENT_TIMESTAMP
+    `).bind(claim.decision, claim.model, claim.attempts, commentId, expectedAttempts).run();
+    if (!result.success) throw new Error('AI moderation claim failed');
+    return result.meta.changes === 1;
+  }
+
+  private reviewStatement(commentId: number, review: AiActionReview | AiPendingReview) {
+    return this.database.prepare(`
+      UPDATE comment_ai_reviews
+      SET decision = ?, confidence = ?, reason = ?, last_error = ?, updated_at = CURRENT_TIMESTAMP
+      WHERE comment_id = ? AND decision = 'claimed' AND attempts = ? AND model = ?
+        AND EXISTS (SELECT 1 FROM comments WHERE id = comment_id AND status = 'pending')
+    `).bind(review.decision, review.confidence, review.reason,
+      review.decision === 'error' ? review.lastError : null, commentId, review.attempts, review.model);
+  }
+
+  async savePendingReview(commentId: number, review: AiPendingReview): Promise<boolean> {
+    const result = await this.reviewStatement(commentId, AiPendingReviewSchema.parse(review)).run();
+    if (!result.success) throw new Error('AI moderation review write failed');
+    return result.meta.changes === 1;
+  }
+
+  async moderateComment({ commentId, adminId, action, expectedStatus }: ModerationCommand, review?: AiActionReview) {
+    if (review && (adminId !== 'ai-moderator' || expectedStatus !== 'pending' || action !== review.decision)) {
+      throw new Error('Invalid AI moderation command');
+    }
     const targetStatus = { approve: 'approved', reject: 'rejected', delete: null } as const;
     const nextStatus = targetStatus[action];
-    const predicate = 'id = ? AND (? IS NULL OR status = ?)';
+    // In the AI batch, each statement requires the previous write to have won:
+    // conditional review → audit → status. D1 executes the batch in one transaction.
+    const predicate = 'id = ? AND (? IS NULL OR status = ?)' + (review ? ' AND changes() = 1' : '');
     const condition = [commentId, expectedStatus ?? null, expectedStatus ?? null];
     // Capture the old status before modifying the same row in this D1 batch.
     const audit = this.database.prepare(`
@@ -470,7 +528,11 @@ export class D1EngagementRepository implements ApiRepository, EmailVerificationR
         UPDATE comments SET status = ? WHERE ${predicate}
         RETURNING id, slug, status, display_name, content, website, created_at
       `).bind(nextStatus, ...condition);
-    const [, result] = await this.database.batch<AdminCommentRow>([audit, mutation]);
+    const statements = [audit, mutation];
+    if (review) statements.unshift(this.reviewStatement(commentId, AiActionReviewSchema.parse(review)));
+    const results = await this.database.batch<AdminCommentRow>(statements);
+    if (results.some((entry) => !entry.success)) throw new Error('Comment moderation batch failed');
+    const result = results[results.length - 1];
     const [row] = result.results;
     if (!row) return null;
     return nextStatus === null ? { deleted: true as const } : { comment: this.toModerationComment(row) };

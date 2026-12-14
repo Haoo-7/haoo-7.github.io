@@ -10,6 +10,7 @@ import { ReaderHandler, type EngagementReaderRepository } from './reader-handler
 import { EngagementHandler, type RecordViewRepository } from './engagement-handler';
 import { LikeHandler, type LikeRepository } from './like-handler';
 import { CommentHandler, type CommentRepository } from './comment-handler';
+import { AiModerationHandler, type ModerationAI } from './ai-moderation-handler';
 import { D1EngagementRepository } from './d1-repository';
 import { fetchMusicPlaylist, type MusicFetcher } from './music-handler';
 import {
@@ -395,6 +396,9 @@ async function routeApiRequest(request: Request, context: ApiContext): Promise<R
 
 interface WorkerEnv {
   DB: D1Database;
+  AI?: ModerationAI;
+  AI_MODERATION_ENABLED?: string;
+  AI_MODERATION_MODEL?: string;
   ALLOWED_ORIGINS?: string;
   WECHAT_TOKEN?: string;
   WECHAT_WELCOME_TEXT?: string;
@@ -502,7 +506,11 @@ export default {
         : undefined,
     });
   },
-  async scheduled(_controller: ScheduledController, env: WorkerEnv): Promise<void> {
-    await new D1EngagementRepository(env.DB).cleanupExpiredVerification();
+  async scheduled(controller: ScheduledController, env: WorkerEnv): Promise<void> {
+    if (controller.cron === '17 3 * * *') {
+      await new D1EngagementRepository(env.DB).cleanupExpiredVerification();
+    } else if (controller.cron === '*/15 * * * *' && env.AI_MODERATION_ENABLED !== 'false' && env.AI) {
+      await new AiModerationHandler(new D1EngagementRepository(env.DB), env.AI, env.AI_MODERATION_MODEL).run();
+    }
   },
 } satisfies ExportedHandler<WorkerEnv>;

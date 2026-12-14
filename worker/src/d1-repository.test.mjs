@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { runInNewContext } from 'node:vm';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { D1EngagementRepository } from './d1-repository';
 import worker, { handleApiRequest } from './index';
 import { hmacSha256, sha256 } from './verification';
@@ -43,6 +43,7 @@ function sqliteD1(sqlite) {
 
 function openDatabase() {
   const sqlite = new DatabaseSync(':memory:');
+  sqlite.exec('PRAGMA foreign_keys = ON');
   const directory = new URL('../migrations/', import.meta.url);
   for (const file of readdirSync(directory).filter((name) => name.endsWith('.sql')).sort()) {
     sqlite.exec(readFileSync(new URL(file, directory), 'utf8'));
@@ -761,5 +762,273 @@ describe('D1 评论审核事务', () => {
       title: querySelector('#empty-title').textContent,
     })).toEqual({ rows: 0, hidden: false, title: '暂无待审核评论' });
     expect(querySelector('#error').textContent).toBe('');
+  });
+});
+
+describe('D1 AI 评论审核', () => {
+  let sqlite;
+  let repository;
+  let DB;
+  const model = '@cf/test';
+  const verdict = (decision, attempts = 1) => ({ attempts, model, decision, confidence: 0.95, reason: '分类' });
+  const error = (attempts = 1) => ({
+    attempts, model, decision: 'error', confidence: null, reason: '', lastError: 'request failed',
+  });
+  const add = (id, status = 'pending') => sqlite.prepare(`
+    INSERT INTO comments (id, slug, visitor_id, display_name, content, status)
+    VALUES (?, 'post', 'visitor', '读者', '谢谢分享', ?)
+  `).run(id, status);
+  const review = (id) => sqlite.prepare('SELECT * FROM comment_ai_reviews WHERE comment_id = ?').get(id);
+  const status = (id) => sqlite.prepare('SELECT status FROM comments WHERE id = ?').get(id)?.status;
+  const audits = () => sqlite.prepare('SELECT comment_id, admin_id, action, previous_status, next_status FROM moderation_audit ORDER BY id').all();
+  const moderate = (commentId, action, attempts = 1) => repository.moderateComment({
+    commentId, action, expectedStatus: 'pending', adminId: 'ai-moderator',
+  }, verdict(action, attempts));
+  const claim = (id, attempts = 0) => repository.claimAiReview(id, attempts, model);
+  const publicComments = async () => (await repository.getEngagement({ slug: 'post', visitorId: VISITOR_ID })).comments;
+  const approved = { response: { decision: 'approve', confidence: 0.99, reason: '正常' } };
+  const tick = (run) => worker.scheduled({ cron: '*/15 * * * *' }, { DB, AI: { run }, AI_MODERATION_MODEL: model });
+
+  beforeEach(() => {
+    sqlite = openDatabase();
+    DB = sqliteD1(sqlite);
+    repository = new D1EngagementRepository(DB);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    sqlite.close();
+    vi.restoreAllMocks();
+  });
+
+  it('外键已启用，待审索引按 status、id 排序，只选最早十条可处理评论', async () => {
+    expect(sqlite.prepare('PRAGMA foreign_keys').get().foreign_keys).toBe(1);
+    expect(sqlite.prepare('PRAGMA index_info(comments_status_id_idx)').all().map((r) => r.name)).toEqual(['status', 'id']);
+    for (let id = 18; id > 0; id--) add(id, id === 1 ? 'approved' : id === 2 ? 'rejected' : 'pending');
+    sqlite.exec(`INSERT INTO comment_ai_reviews (comment_id, decision, model, attempts)
+      VALUES (3, 'approve', 'x', 1), (4, 'reject', 'x', 1), (5, 'unsure', 'x', 1),
+             (6, 'error', 'x', 3), (7, 'error', 'x', 2)`);
+    const rows = await repository.listAiCandidates();
+    expect(rows.map((r) => r.commentId)).toEqual([7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+    expect(rows[0]).toEqual({ commentId: 7, attempts: 2, slug: 'post', displayName: '读者', content: '谢谢分享' });
+    const run = vi.fn(async () => ({ response: { decision: 'unsure', confidence: 1, reason: '语境不明' } }));
+    await tick(run);
+    expect(run).toHaveBeenCalledTimes(10);
+    expect((await repository.listAiCandidates()).map((r) => r.commentId)).toEqual([17, 18]);
+  });
+
+  it('多轮 Cron 只重试 error，第三次后停止，低分和 unsure 永远待人工', async () => {
+    add(1); add(2); add(3);
+    const run = vi.fn(async () => { throw new Error('private'); })
+      .mockResolvedValueOnce({ response: 'invalid' })
+      .mockResolvedValueOnce({ response: { decision: 'approve', confidence: 0.7, reason: '可能正常' } })
+      .mockResolvedValueOnce({ response: { decision: 'unsure', confidence: 1, reason: '反讽' } });
+    for (const attempts of [1, 2, 3]) {
+      await tick(run);
+      expect(review(1)).toMatchObject({ attempts, decision: 'error', confidence: null, model, reason: '',
+        last_error: attempts === 1 ? 'invalid AI response' : 'request failed' });
+    }
+    await tick(run);
+    expect(run).toHaveBeenCalledTimes(5);
+    expect(review(2)).toMatchObject({ decision: 'unsure', attempts: 1, confidence: 0.7 });
+    expect(review(3)).toMatchObject({ decision: 'unsure', attempts: 1 });
+    expect([1, 2, 3].map(status)).toEqual(['pending', 'pending', 'pending']);
+    expect(audits()).toEqual([]);
+    expect(await repository.savePendingReview(1, error(2))).toBe(false);
+    expect(await moderate(1, 'approve', 2)).toBeNull();
+    expect(await claim(1, 3)).toBe(false);
+    expect(review(1).attempts).toBe(3);
+  });
+
+  it.each([['approve', 'approved'], ['reject', 'rejected']])('%s 重试成功清空错误，与状态和唯一审计一起落库', async (action, next) => {
+    add(1);
+    expect(await claim(1)).toBe(true);
+    expect(await repository.savePendingReview(1, error())).toBe(true);
+    await tick(async (id) => {
+      expect(id).toBe(model);
+      return { choices: [{ message: { role: 'assistant', content: JSON.stringify({
+        decision: action, confidence: 0.99, reason: '分类',
+      }) }, finish_reason: 'stop' }] };
+    });
+    expect(status(1)).toBe(next);
+    expect(review(1)).toMatchObject({ decision: action, model, attempts: 2, confidence: 0.99, last_error: null });
+    expect(await moderate(1, action, 1)).toBeNull();
+    expect(await repository.savePendingReview(1, error(1))).toBe(false);
+    expect(audits()).toEqual([{
+      comment_id: 1, admin_id: 'ai-moderator', action, previous_status: 'pending', next_status: next,
+    }]);
+    await repository.moderateComment({ commentId: 1, adminId: 'human', action: 'delete', expectedStatus: next });
+    expect(review(1)).toBeUndefined();
+    expect(status(1)).toBeUndefined();
+    expect(audits().map((r) => r.action)).toEqual([action, 'delete']);
+    expect(sqlite.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+  });
+
+  it.each(['approve', 'reject', 'delete'])('人工先 %s 后所有过时的 AI 结果都安全跳过', async (action) => {
+    add(1);
+    expect(await repository.listAiCandidates()).toHaveLength(1);
+    await repository.moderateComment({ commentId: 1, adminId: 'human', action, expectedStatus: 'pending' });
+    expect(await claim(1)).toBe(false);
+    expect(await moderate(1, 'approve')).toBeNull();
+    expect(await repository.savePendingReview(1, verdict('unsure'))).toBe(false);
+    expect(await repository.savePendingReview(1, error())).toBe(false);
+    expect(review(1)).toBeUndefined();
+    expect(status(1)).toBe({ approve: 'approved', reject: 'rejected' }[action]);
+    expect(audits()).toHaveLength(1);
+    expect(audits()[0].admin_id).toBe('human');
+  });
+
+  it('重叠批次只接受同一版本的首个结果，过时写入不耗费重试、不越过 unsure、不重复审计', async () => {
+    add(1); add(2);
+    expect(await claim(1, 1)).toBe(false);
+    expect(await claim(1)).toBe(true);
+    expect(await Promise.all([
+      repository.savePendingReview(1, error()), repository.savePendingReview(1, error()),
+      repository.savePendingReview(1, verdict('unsure')), moderate(1, 'approve'),
+    ])).toEqual([true, false, false, null]);
+    expect(review(1).attempts).toBe(1);
+    expect(await claim(1, 0)).toBe(false);
+    expect(await claim(1, 1)).toBe(true);
+    expect(await claim(1, 1)).toBe(false);
+    expect(await repository.savePendingReview(1, error(1))).toBe(false);
+    expect(await repository.savePendingReview(1, verdict('unsure', 1))).toBe(false);
+    expect(await moderate(1, 'approve', 1)).toBeNull();
+    expect(review(1)).toMatchObject({ decision: 'claimed', attempts: 2 });
+    expect(await repository.savePendingReview(1, verdict('unsure', 2))).toBe(true);
+    expect(await moderate(1, 'approve', 1)).toBeNull();
+    expect(await repository.savePendingReview(1, error(2))).toBe(false);
+    expect(review(1)).toMatchObject({ decision: 'unsure', attempts: 2 });
+    expect(status(1)).toBe('pending');
+    expect(await claim(2)).toBe(true);
+    const results = await Promise.all([moderate(2, 'reject'), moderate(2, 'approve')]);
+    expect(results.filter(Boolean)).toHaveLength(1);
+    expect(audits().map((r) => r.action)).toEqual(['reject']);
+    expect(status(2)).toBe('rejected');
+  });
+
+  it.each(['INSERT ON moderation_audit', 'UPDATE ON comments', 'INSERT ON comment_ai_reviews', 'UPDATE ON comment_ai_reviews'])(
+    '%s 出错时写入回滚，记录脱敏日志，下一条仍可通过', async (operation) => {
+      add(1); add(2);
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      sqlite.exec(`CREATE TRIGGER fail_one BEFORE ${operation}
+        WHEN NEW.${operation === 'UPDATE ON comments' ? 'id' : 'comment_id'} = 1
+        BEGIN SELECT RAISE(ABORT, 'sensitive database details'); END`);
+      await tick(async () => ({ response: { decision: 'approve', confidence: 1, reason: '正常' } }));
+      expect(status(1)).toBe('pending');
+      expect(status(2)).toBe('approved');
+      expect(audits().map((r) => r.comment_id)).toEqual([2]);
+      if (operation === 'INSERT ON comment_ai_reviews') {
+        expect(review(1)).toBeUndefined();
+        expect(log.mock.calls).toEqual([['AI moderation claim failed', { commentId: 1 }]]);
+      } else {
+        expect(review(1)).toMatchObject({ decision: 'claimed', attempts: 1, confidence: null, last_error: null });
+        expect(log.mock.calls).toEqual([['AI moderation database write failed', { commentId: 1 }]]);
+      }
+    },
+  );
+  it.each([['approve', 0.70], ['unsure', 0.96]])('%s 写入 unsure 失败后，下一轮不会重新推理或公开', async (decision, confidence) => {
+    add(1);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    sqlite.exec(`CREATE TRIGGER fail_unsure BEFORE UPDATE ON comment_ai_reviews WHEN NEW.decision = 'unsure'
+      BEGIN SELECT RAISE(ABORT, 'private'); END`);
+    const run = vi.fn(async () => approved).mockResolvedValueOnce({ response: { decision, confidence, reason: '语境' } });
+    await tick(run);
+    sqlite.exec('DROP TRIGGER fail_unsure');
+    await tick(run);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(review(1)).toMatchObject({ attempts: 1, decision: 'claimed', last_error: null, confidence: null });
+    expect(status(1)).toBe('pending');
+    expect(await publicComments()).toEqual([]);
+    expect(audits()).toEqual([]);
+    expect(log.mock.calls).toEqual([['AI moderation database write failed', { commentId: 1 }]]);
+  });
+
+  it.each(['claimed', 'approve', 'error'])('前十条持续写 %s 失败，四轮内不重复推理且处理第 11 条', async (failure) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    for (let id = 1; id <= 11; id++) add(id);
+    sqlite.exec(`UPDATE comments SET content = CAST(id AS TEXT);
+      CREATE TRIGGER fail_first_ten BEFORE ${failure === 'claimed' ? 'INSERT' : 'UPDATE'} ON comment_ai_reviews
+      WHEN NEW.comment_id <= 10 AND NEW.decision = '${failure}' BEGIN SELECT RAISE(ABORT, 'private'); END`);
+    const calls = Array(11).fill(0);
+    const rounds = [];
+    const run = vi.fn(async (_, { messages }) => {
+      const id = Number(JSON.parse(messages[1].content).content);
+      calls[id - 1]++;
+      if (failure === 'error' && id <= 10) throw new Error('private');
+      return approved;
+    });
+    for (let i = 0; i < 4; i++) {
+      run.mockClear();
+      await tick(run);
+      rounds.push(run.mock.calls.length);
+      expect(run.mock.calls.length).toBeLessThanOrEqual(10);
+    }
+    const blocked = failure === 'claimed';
+    expect(rounds).toEqual(blocked ? [1, 0, 0, 0] : [10, 1, 0, 0]);
+    expect(calls).toEqual([...Array(10).fill(blocked ? 0 : 1), 1]);
+    expect(log).toHaveBeenCalledTimes(blocked ? 40 : 10);
+    for (let id = 1; id <= 10; id++) {
+      expect(status(id)).toBe('pending');
+      if (blocked) expect(review(id)).toBeUndefined();
+      else expect(review(id)).toMatchObject({ attempts: 1, decision: 'claimed', last_error: null });
+    }
+    expect(status(11)).toBe('approved');
+    expect(review(11)).toMatchObject({ attempts: 1, decision: 'approve' });
+    expect(audits().map((a) => a.comment_id)).toEqual([11]);
+    expect(await publicComments()).toHaveLength(1);
+  });
+
+  it.each(['timeout', 'exception'])('模拟 AI %s，只有成功落库的 error 可重试，四轮只计三次', async (failure) => {
+    add(1);
+    vi.useFakeTimers();
+    const run = vi.fn(async () => {
+      if (failure === 'timeout') return new Promise(() => {});
+      throw new Error('private');
+    });
+    for (const attempts of [1, 2, 3, 3]) {
+      const work = tick(run);
+      await vi.advanceTimersByTimeAsync(15_000);
+      await work;
+      expect(run).toHaveBeenCalledTimes(attempts);
+      expect(review(1)).toMatchObject({ attempts, decision: 'error', confidence: null,
+        last_error: failure === 'timeout' ? 'request timed out' : 'request failed' });
+    }
+    expect(status(1)).toBe('pending');
+    expect(audits()).toEqual([]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('两轮强制读取同一快照后才允许占位，只有一个 AI 请求', async () => {
+    add(1);
+    const list = D1EngagementRepository.prototype.listAiCandidates;
+    let release;
+    const both = new Promise((resolve) => { release = resolve; });
+    const snapshots = [];
+    vi.spyOn(D1EngagementRepository.prototype, 'listAiCandidates').mockImplementation(async function (...args) {
+      const rows = await list.apply(this, args);
+      snapshots.push(rows);
+      if (snapshots.length === 2) release();
+      await both;
+      return rows;
+    });
+    const run = vi.fn(async () => approved);
+    await Promise.all([tick(run), tick(run)]);
+    expect(snapshots).toHaveLength(2);
+    expect(snapshots[0]).toEqual(snapshots[1]);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(review(1)).toMatchObject({ attempts: 1, decision: 'approve' });
+    expect(audits()).toHaveLength(1);
+  });
+
+  it.each(['approve', 'reject', 'delete'])('已占位后人工先 %s，所有模型结果均无效', async (action) => {
+    add(1);
+    expect(await claim(1)).toBe(true);
+    await repository.moderateComment({ commentId: 1, adminId: 'human', action, expectedStatus: 'pending' });
+    expect(await moderate(1, 'approve')).toBeNull();
+    expect(await repository.savePendingReview(1, verdict('unsure'))).toBe(false);
+    expect(await repository.savePendingReview(1, error())).toBe(false);
+    expect(status(1)).toBe({ approve: 'approved', reject: 'rejected' }[action]);
+    expect(review(1)?.decision).toBe(action === 'delete' ? undefined : 'claimed');
+    expect(audits().map((r) => r.admin_id)).toEqual(['human']);
+    expect(sqlite.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
   });
 });
