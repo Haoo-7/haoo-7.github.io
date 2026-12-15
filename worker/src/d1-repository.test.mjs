@@ -3,6 +3,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { runInNewContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { D1EngagementRepository } from './d1-repository';
+import { PostMailHandler } from './post-mail-handler';
+import { D1PostMailRepository } from './post-mail-repository';
 import worker, { handleApiRequest } from './index';
 import { hmacSha256, sha256 } from './verification';
 import { WechatVerificationHandler } from './wechat-verification-handler';
@@ -1038,5 +1040,69 @@ describe('D1 AI 评论审核', () => {
     expect(review(1)?.decision).toBe(action === 'delete' ? undefined : 'claimed');
     expect(audits().map((r) => r.admin_id)).toEqual(['human']);
     expect(sqlite.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+  });
+});
+
+describe('新文章邮件与订阅名单', () => {
+  let sqlite, db, handler, send, feed;
+  const post = { slug: 'new-post', title: '标题', description: '摘要', titleEn: 'Title', dekEn: 'Summary' };
+  beforeEach(() => {
+    sqlite = openDatabase();
+    db = sqliteD1(sqlite);
+    sqlite.exec(`
+      INSERT INTO subscriptions(email, lang, confirmed_at)
+        VALUES ('first@example.org', 'zh', 50), ('late@example.org', 'en', 150);
+      INSERT INTO subscriptions(email, lang, confirmation_digest, expires_at)
+        VALUES ('waiting@example.org', 'zh', 'token', 200);
+    `);
+    feed = { builtAt: 100, posts: [post, { ...post, slug: 'ai-assisted-learning' }] };
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json(feed)));
+    send = vi.fn(async () => {});
+    handler = new PostMailHandler(new D1PostMailRepository(db), SECRET, send);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    sqlite.close();
+  });
+
+  it('只通知首次发布之前已确认的读者，重叠任务和文章更新不重复投递', async () => {
+    await Promise.all([handler.run(), handler.run()]);
+    feed.builtAt = 300;
+    await handler.run();
+    expect(send).toHaveBeenCalledTimes(1);
+    const mail = send.mock.calls[0][0];
+    expect(mail).toMatchObject({ email: 'first@example.org', subject: 'Haoo · 标题' });
+    expect(mail.text).toContain('https://haoo-7.github.io/zh/writing/new-post/');
+    const token = mail.text.split('#unsubscribe=')[1];
+    const response = await worker.fetch(postJson('/api/subscriptions/unsubscribe', { token }), {
+      DB: db, EMAIL_HMAC_SECRET: SECRET,
+    });
+    expect(response.status).toBe(200);
+    expect(sqlite.prepare('SELECT COUNT(*) AS n FROM subscription_deliveries').get().n).toBe(0);
+    feed.posts.push({ ...post, slug: 'later-post' });
+    await handler.run();
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls[1][0]).toMatchObject({
+      email: 'late@example.org', subject: 'Haoo · Title',
+      text: expect.stringContaining('Summary\n\nhttps://haoo-7.github.io/writing/later-post/'),
+    });
+  });
+
+  it('发送失败时退避，撤下的文章不发，重新上线沿用同一个邮件 ID', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    send.mockRejectedValueOnce(new Error('offline'));
+    await handler.run();
+    await handler.run();
+    now.mockReturnValue(601000);
+    feed.posts = [];
+    await handler.run();
+    expect(send).toHaveBeenCalledTimes(1);
+    feed.posts = [post];
+    await handler.run();
+    await handler.run();
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls[0][0].key).toBe(send.mock.calls[1][0].key);
   });
 });

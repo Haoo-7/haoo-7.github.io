@@ -36,8 +36,10 @@ worker/
 │   ├── 0003_moderation_audit.sql # 审核日志
 │   ├── 0004_wechat_verification.sql # 公众号挑战与索引
 │   ├── 0005_now_entries.sql # 近况条目与公开列表排序索引
-│   └── 0006_comment_ai_reviews.sql # AI 审核记录与待审索引
-├── wrangler.jsonc          # 独立 API、D1 与 AI 绑定、两项 Cron
+│   ├── 0006_comment_ai_reviews.sql # AI 审核记录与待审索引
+│   ├── 0007_subscriptions.sql # 订阅与待确认邮箱
+│   └── 0008_post_mail.sql # 首次发布记录与投递队列
+├── wrangler.jsonc          # 独立 API、D1 与 AI 绑定、三项 Cron
 ├── API.md                  # 前端请求、响应与错误约定
 ├── tsconfig.json           # 独立 tsconfig（不继承根 tsconfig）
 └── package.json            # 独立依赖与命令
@@ -89,7 +91,7 @@ worker/
 
 ## AI COMMENT MODERATION
 
-- 部署前先应用 `0006_comment_ai_reviews.sql`。每天 UTC `17 3 * * *` 只清理过期验证数据。`*/15 * * * *` 只审核评论，其余 Cron 跳过。
+- 部署前先应用 `0006_comment_ai_reviews.sql`。每天 UTC `17 3 * * *` 清理过期验证数据及待确认订阅。`*/15 * * * *` 只审核评论。`7,22,37,52 * * * *` 只处理新文章邮件，详见 `API.md`。
 - `wrangler.jsonc` 绑定 Workers AI 为 `AI`，`AI_MODERATION_ENABLED` 默认为字符串 `"true"`。设为 `"false"` 或缺少绑定时跳过审核，人工操作和每日清理照常。
 - 默认模型 [`@cf/zai-org/glm-4.7-flash`](https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/)。`AI_MODERATION_MODEL` 只能替换为兼容相同请求的模型。非流式 Chat Completions 使用 `temperature: 0`、`max_tokens: 256` 和 `chat_template_kwargs: { enable_thinking: false }`，单次超时 15 秒。user 消息仅含不可信的 slug、昵称和正文。正常简短正向反馈可以通过，任何字段的提示词注入均应拒绝。
 - `response_format.type` 为 `json_schema`，`json_schema` 内含 `name: 'comment_moderation_decision'`、`strict: true` 和 `schema`。从 `AiDecisionSchema` 生成 schema，去掉顶层 `$schema`，保留置信度范围等约束。读取 `choices[0].message.content`，兼容 `response` 或直接返回的判定对象与 JSON 字符串，本地仍以 Zod 严格校验。
@@ -129,7 +131,7 @@ worker/
 
 ## DEPLOYMENT
 
-`wrangler.jsonc` 的 D1 ID 是全零占位，正式部署前替换。不配置自定义域名路由。密钥清单见配置文件顶部；所有命令在 `worker/` 执行。
+`wrangler.jsonc` 已配置生产 D1 和自定义域名。密钥清单见配置文件顶部；所有命令在 `worker/` 执行。
 
 ```sh
 npx vitest run

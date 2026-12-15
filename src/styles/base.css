@@ -57,7 +57,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .end-line { height: 120px; display: flex; justify-content: space-between; align-items: center; gap: 24px; color: var(--ink-2); }
 .end-full + .end-line { border-top: 1px solid var(--rule); }
 .end-line .brand { color: var(--ink); }
-.end-actions { display: flex; align-items: baseline; gap: 24px; }
+.end-actions { display: flex; align-items: baseline; white-space: nowrap; gap: 24px; }
 .end-sponsor { color: var(--ink-2); text-decoration: none; }
 .end-sponsor:hover, .end-sponsor:focus-visible, .end-sponsor[aria-current] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 
@@ -103,7 +103,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   .lang-switch { font-size: 11px; letter-spacing: 0; gap: 4px; }
   .end-line { height: auto; padding: 28px 0 32px; flex-wrap: wrap; }
   .end-line .tag { order: 3; width: 100%; }
-  .end-actions { gap: 16px; }
+  .end-actions { gap: clamp(10px, 3vw, 16px); font-size: clamp(11px, 3.1vw, 13px); }
+  .end-line:has([data-subscribe-link]:not([hidden])) { column-gap: 12px; }
 }
 @media (max-width: 374px) { .bar-in { column-gap: 8px; } .bar-in .nav { gap: 8px; font-size: 11px; } }
 @media (prefers-reduced-motion: reduce) {

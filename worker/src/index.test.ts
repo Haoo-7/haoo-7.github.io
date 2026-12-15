@@ -1,3 +1,4 @@
+import { D1SubscriptionRepository } from './subscription-repository';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker, { handleApiRequest } from './index';
 import { D1EngagementRepository } from './d1-repository';
@@ -257,6 +258,7 @@ describe('scheduled', () => {
     ['0 * * * *', 'true', true, 0, 0],
     ['*/15 * * * * ', 'true', true, 0, 0],
   ] as const)('只按精确 cron、开关和绑定执行 %s %s %s', async (cron, enabled, bound, cleanups, batches) => {
+    const subscriptions = vi.spyOn(D1SubscriptionRepository.prototype, 'cleanupExpired').mockResolvedValue();
     const cleanup = vi.spyOn(D1EngagementRepository.prototype, 'cleanupExpiredVerification').mockResolvedValue();
     const list = vi.spyOn(D1EngagementRepository.prototype, 'listAiCandidates').mockResolvedValue([]);
     const run = vi.fn();
@@ -264,6 +266,7 @@ describe('scheduled', () => {
       DB, AI: bound ? { run } : undefined, AI_MODERATION_ENABLED: enabled,
     });
     expect(cleanup).toHaveBeenCalledTimes(cleanups);
+    expect(subscriptions).toHaveBeenCalledTimes(cleanups);
     expect(list).toHaveBeenCalledTimes(batches);
     expect(run).not.toHaveBeenCalled();
   });

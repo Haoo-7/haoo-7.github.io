@@ -1,0 +1,31 @@
+import { zh } from './copy-zh';
+
+export const subscription = {
+  en: {
+    title: 'Get new posts from Haoo by email',
+    offer: 'May I send you my next post?',
+    email: 'Email address for new posts',
+    send: 'Send me a confirmation email',
+    hint: 'One email per new post. Unsubscribe anytime.',
+    empty: 'Please enter your email address.',
+    invalid: 'Check your email address, e.g. you@example.com.',
+    unavailable: 'Email subscriptions are unavailable right now.',
+    noScript: 'Please enable JavaScript to manage your subscription.',
+    working: 'Sending your confirmation email…',
+    verify: 'Please complete the check below.',
+    verifyFailed: 'The check failed. Please try again.',
+    retry: 'Something went wrong. Please try again.',
+    limited: 'Too many requests. Please try again later.',
+    network: 'Couldn’t reach the server. Please try again.',
+    inbox: 'Check your inbox to confirm. Already subscribed? You’re all set.',
+    local: 'Local preview. No email was sent.',
+    confirm: 'Confirm to receive an email whenever I publish a new post.',
+    unsubscribe: 'Do you want to stop receiving new posts from Haoo?',
+    pending: 'One moment…',
+    confirmed: 'You’re subscribed. I’ll email you when my next post is ready.',
+    removed: 'You’ve unsubscribed. You won’t receive any more posts.',
+    expired: 'This link has expired or is invalid. Request a new confirmation email.',
+    outdated: 'This link is invalid. Try the unsubscribe link in your latest email.',
+  },
+  zh: zh.subscribe,
+};

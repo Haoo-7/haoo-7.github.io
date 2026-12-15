@@ -227,3 +227,6 @@
 }
 @media (max-width: 767px) { .notes .verification { grid-column: 1; grid-row: auto; } }
 @media (prefers-reduced-motion: reduce) { .notes .wechat-panel.waiting [data-wechat-status]::before { animation: none; opacity: .6; } }
+
+.post-subscribe { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 32px 0; border-bottom: 1px solid var(--rule); font: 400 clamp(19px, 2vw, 24px)/1.5 var(--serif); }
+.post-subscribe:hover .go { border-bottom-width: 2px; padding-bottom: 1px; }

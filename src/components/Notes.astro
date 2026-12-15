@@ -2,7 +2,8 @@
 // 文末：首页那只黑猫坐在文末线上，读完的人在它旁边按一个爪印；下面是留言。
 // 数据全在浏览器里向 worker 取，静态页只放骨架。爪印就是点赞数
 import '../styles/notes.css';
-import type { Lang } from '../i18n/lang';
+import { pathFor, type Lang } from '../i18n/lang';
+import { subscription } from '../i18n/subscribe';
 import { notesLabels as labels, notesText } from '../i18n/notes';
 import { ui } from '../i18n/ui';
 
@@ -68,6 +69,11 @@ const text = notesText(lang);
       <p class="ask-err" data-done-err role="status"></p>
     </div>
   </div>
+
+  <a hidden data-subscribe-link class="post-subscribe" href={pathFor('/subscribe/', lang)}>
+    <span lang={lang === 'zh' ? 'zh-CN' : 'en'}>{subscription[lang].offer}</span>
+    <span class="mono go">Subscribe →</span>
+  </a>
 
   <div class="notes-head">
     <h2 id="notes-h">{labels.notes} <span class="mono" data-count></span></h2>

@@ -25,6 +25,12 @@ import { handleWechatRequest } from './wechat-handler';
 import { WechatVerificationHandler, type WechatVerificationRepository } from './wechat-verification-handler';
 import { NowHandler, type NowRepository } from './now-handler';
 
+import { SubscriptionHandler } from './subscription-handler';
+import { D1SubscriptionRepository } from './subscription-repository';
+import { subscriptionSender, type SubscriptionMailEnv } from './subscription-mail';
+import { PostMailHandler } from './post-mail-handler';
+import { D1PostMailRepository } from './post-mail-repository';
+
 const MUSIC_PLAYLIST_ID = '2794581085';
 const DEFAULT_METING_API_PRIMARY_URL = 'https://api.injahow.cn/meting/';
 const DEFAULT_METING_API_FALLBACK_URL = 'https://api.i-meto.com/meting/api';
@@ -51,6 +57,7 @@ export interface ApiContext {
   emailHmacSecret?: string;
   verificationRepository?: EmailVerificationRepository;
   sendVerificationEmail?: (input: VerificationEmail) => Promise<void>;
+  subscriptions?: SubscriptionHandler;
   adminRepository?: AdminRepository;
   localAdminEnabled?: boolean;
   localAdminToken?: string;
@@ -114,6 +121,18 @@ function wechatVerificationHandler(context: ApiContext): WechatVerificationHandl
 
 async function routeApiRequest(request: Request, context: ApiContext): Promise<Response> {
   const url = new URL(request.url);
+  if (url.pathname.startsWith('/api/subscriptions/')) {
+    const action = url.pathname.slice('/api/subscriptions/'.length);
+    if (request.method === 'GET' && action === 'status') {
+      return jsonResponse({ success: true, data: { enabled: !!context.subscriptions?.enabled } });
+    }
+    if (request.method === 'POST' && (action === 'request' || action === 'confirm' || action === 'unsubscribe')) {
+      if (!context.subscriptions) {
+        return jsonResponse({ success: false, error: { code: 'EMAIL_UNAVAILABLE', message: '订阅服务尚未配置。', recoverable: false } }, 503);
+      }
+      return context.subscriptions.handle(request, action);
+    }
+  }
   if (request.method === 'GET' && url.pathname === '/api/now') {
     return new NowHandler(context.repository).listPublic();
   }
@@ -394,7 +413,7 @@ async function routeApiRequest(request: Request, context: ApiContext): Promise<R
   }, 404);
 }
 
-interface WorkerEnv {
+interface WorkerEnv extends SubscriptionMailEnv {
   DB: D1Database;
   AI?: ModerationAI;
   AI_MODERATION_ENABLED?: string;
@@ -477,21 +496,25 @@ export default {
     const isLocal = url.hostname === '127.0.0.1' || url.hostname === 'localhost';
     const repository = new D1EngagementRepository(env.DB);
     const hasAccessConfig = env.ACCESS_TEAM_DOMAIN !== undefined || env.ACCESS_AUDIENCE !== undefined;
+    const environment = isLocal ? 'development' : 'production';
+    const emailHmacSecret = env.EMAIL_HMAC_SECRET ?? (isLocal ? 'local-development-email-hmac-secret' : undefined);
+    const verifyTurnstile = env.TURNSTILE_SECRET_KEY ? createTurnstileVerifier(env.TURNSTILE_SECRET_KEY) : undefined;
     return handleApiRequest(request, {
       repository,
-      environment: isLocal ? 'development' : 'production',
+      subscriptions: emailHmacSecret ? new SubscriptionHandler(new D1SubscriptionRepository(env.DB), {
+        environment, secret: emailHmacSecret, verifyTurnstile, send: subscriptionSender(env),
+      }) : undefined,
+      environment,
       allowedOrigins: env.ALLOWED_ORIGINS,
       wechatToken: env.WECHAT_TOKEN,
       // 本地邮箱调试密钥不用于启用公众号验证。
       wechatRepository: env.EMAIL_HMAC_SECRET ? repository : undefined,
       wechatWelcomeText: env.WECHAT_WELCOME_TEXT,
       wechatDefaultReply: env.WECHAT_DEFAULT_REPLY,
-      verifyTurnstile: env.TURNSTILE_SECRET_KEY
-        ? createTurnstileVerifier(env.TURNSTILE_SECRET_KEY)
-        : undefined,
+      verifyTurnstile,
       musicPrimaryUrl: env.METING_API_PRIMARY_URL,
       musicFallbackUrl: env.METING_API_FALLBACK_URL,
-      emailHmacSecret: env.EMAIL_HMAC_SECRET ?? (isLocal ? 'local-development-email-hmac-secret' : undefined),
+      emailHmacSecret,
       verificationRepository: repository,
       sendVerificationEmail: env.RESEND_API_KEY && env.RESEND_FROM_EMAIL
         ? createResendSender(env.RESEND_API_KEY, env.RESEND_FROM_EMAIL)
@@ -509,6 +532,12 @@ export default {
   async scheduled(controller: ScheduledController, env: WorkerEnv): Promise<void> {
     if (controller.cron === '17 3 * * *') {
       await new D1EngagementRepository(env.DB).cleanupExpiredVerification();
+      await new D1SubscriptionRepository(env.DB).cleanupExpired();
+    } else if (controller.cron === '7,22,37,52 * * * *') {
+      const send = subscriptionSender(env);
+      if (send && env.EMAIL_HMAC_SECRET) {
+        await new PostMailHandler(new D1PostMailRepository(env.DB), env.EMAIL_HMAC_SECRET, send).run();
+      }
     } else if (controller.cron === '*/15 * * * *' && env.AI_MODERATION_ENABLED !== 'false' && env.AI) {
       await new AiModerationHandler(new D1EngagementRepository(env.DB), env.AI, env.AI_MODERATION_MODEL).run();
     }

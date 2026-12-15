@@ -1,0 +1,365 @@
+.subscription {
+  min-height: calc(100svh - 120px);
+  display: grid;
+  place-items: center;
+  padding: 136px 0 44px;
+  font: 16px/1.55 var(--sans);
+}
+.subscription [hidden],
+#flight[hidden] {
+  display: none !important;
+}
+.subscription .mono {
+  line-height: 1.4;
+}
+.subscription :where(input, button) {
+  background: none;
+  color: inherit;
+  border: 0;
+  border-radius: 0;
+  touch-action: manipulation;
+}
+.subscription .send, #manage-action {
+  background: var(--ink);
+  color: #fff;
+}
+.subscription button:disabled {
+  cursor: default;
+}
+.subscription button[aria-busy='true'] {
+  cursor: progress;
+}
+.subscription noscript p {
+  text-align: center;
+  margin-top: 32px;
+}
+#subscription-check {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  line-height: 0;
+}
+#subscription-check:not(:empty) {
+  margin-top: 30px;
+}
+[data-manage] {
+  text-align: center;
+  padding: 0 24px;
+}
+[data-manage] h1 {
+  font: 400 clamp(38px, 7vw, 72px)/1.2 var(--serif);
+  letter-spacing: -0.04em;
+  outline: none;
+}
+[data-manage] p {
+  margin: 24px auto;
+  max-width: 36em;
+  text-wrap: balance;
+}
+#manage-action {
+  margin: 0 auto;
+  padding: 12px 22px;
+  min-height: 48px;
+  font: 500 15px/1.4 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.again {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.again :is(a, button) {
+  color: var(--ink);
+  border-bottom: 1px solid;
+  padding: 4px 0;
+}
+.again :is(a, button):hover {
+  border-bottom-width: 2px;
+  padding-bottom: 3px;
+}
+.stage {
+  width: min(774px, 88vw);
+  position: relative;
+  container-type: inline-size;
+}
+.envelope {
+  position: relative;
+  isolation: isolate;
+  transform: rotate(-2deg);
+  width: 100%;
+  height: 66.6667cqw;
+  background: #faf9f7;
+  outline: 1px solid #12121215;
+}
+.texture {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.inside {
+  position: absolute;
+  inset: 0;
+  padding: 0 7.4cqw;
+}
+.from {
+  position: absolute;
+  top: 7cqw;
+  color: var(--ink-2);
+  font-size: clamp(11px, 1.68cqw, 13px);
+  letter-spacing: 0.075em;
+}
+.salute {
+  font: 400 8.6cqw/1.15 var(--serif);
+  letter-spacing: -0.045em;
+  position: absolute;
+  top: 11cqw;
+  left: 7.1cqw;
+}
+.salute em {
+  font-weight: 300;
+}
+.offer {
+  font-size: clamp(16px, 2.6cqw, 21px);
+  line-height: 1.65;
+  position: absolute;
+  top: 24.2cqw;
+  letter-spacing: 0.015em;
+}
+.address {
+  position: absolute;
+  left: 7.4cqw;
+  right: 7.4cqw;
+  top: 40.4cqw;
+  display: flex;
+  align-items: stretch;
+  gap: 3cqw;
+  height: 7.5cqw;
+  min-height: 46px;
+}
+.line {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 2.4cqw;
+  border-bottom: 1px solid var(--ink);
+}
+.line label {
+  font: 300 italic 3.6cqw/1 var(--serif);
+  letter-spacing: -0.035em;
+}
+.line:focus-within {
+  border-color: var(--blue);
+  border-bottom-width: 2px;
+}
+.line input {
+  min-width: 0;
+  width: 100%;
+  outline: none;
+  font: 400 clamp(18px, 3.1cqw, 24px)/1.4 var(--sans);
+}
+.line input::placeholder {
+  color: #696964;
+  opacity: 1;
+}
+.send {
+  background: var(--ink);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2cqw;
+  min-width: 21cqw;
+  transition: transform 0.16s;
+}
+.send:enabled:hover {
+  transform: translateY(-2px);
+}
+.send:enabled:active {
+  transform: translateY(1px);
+}
+.send span {
+  font: 500 clamp(15px, 2.2cqw, 18px)/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.send svg {
+  width: 3.35cqw;
+  min-width: 22px;
+  transition: transform 0.26s cubic-bezier(0.2, 0.65, 0.3, 1);
+}
+.send:enabled:hover svg {
+  transform: translate(3px, -3px) rotate(-9deg);
+}
+.aside {
+  position: absolute;
+  left: 7.4cqw;
+  top: 50.5cqw;
+  font: 400 clamp(13px, 1.9cqw, 15px)/1.6 var(--sans);
+  color: var(--ink-2);
+}
+.aside.error {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.sign {
+  position: absolute;
+  right: 7.4cqw;
+  bottom: 4.4cqw;
+  width: 16.4cqw;
+  transform: rotate(-5deg);
+}
+#flight {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+}
+.receipt {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.receipt h2 {
+  width: min(96%, 510px);
+  margin-bottom: 22px;
+  outline: none;
+}
+.hand {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.receipt p,
+.again {
+  will-change: transform, opacity;
+}
+.receipt p {
+  font-size: 16px;
+  line-height: 1.8;
+  color: var(--ink-2);
+}
+.again {
+  display: flex;
+  gap: 32px;
+  margin-top: 36px;
+}
+
+@media (max-width: 767px) {
+  .subscription {
+    min-height: calc(100svh - 110px);
+    padding: 100px 0 40px;
+  }
+}
+@media (max-width: 640px) {
+  .stage {
+    width: 89vw;
+  }
+  .envelope {
+    height: max(114cqw, 405px);
+    transform: rotate(-1.4deg);
+  }
+  .texture {
+    object-fit: cover;
+    object-position: right top;
+    height: auto;
+    aspect-ratio: 1.26;
+  }
+  .envelope {
+    background: url('/images/subscribe/paper.webp') bottom left/160% auto;
+  }
+  .texture {
+    mask-image: linear-gradient(#000 70%, transparent 99%);
+  }
+  .from {
+    top: 8%;
+    font-size: 10px;
+    max-width: 38%;
+    line-height: 1.8;
+  }
+  .from span {
+    display: block;
+  }
+  .salute {
+    top: 25%;
+    font-size: 11.2cqw;
+  }
+  .offer {
+    top: 39%;
+    font-size: clamp(16px, 4.8cqw, 20px);
+    max-width: 80%;
+  }
+  .address {
+    top: 55%;
+    gap: 3cqw;
+    height: 13cqw;
+  }
+  .line {
+    gap: 2.3cqw;
+  }
+  .line input {
+    font-size: clamp(16px, 5.1cqw, 20px);
+  }
+  .line label {
+    font-size: 6cqw;
+  }
+  .send {
+    min-width: 27cqw;
+  }
+  .send span {
+    font-size: 14px;
+  }
+  .send svg {
+    min-width: 18px;
+  }
+  .aside {
+    top: 71%;
+    right: 6cqw;
+    font-size: 13px;
+    text-wrap: pretty;
+  }
+  .sign {
+    bottom: 5%;
+    width: 25cqw;
+  }
+
+  .receipt p {
+    font-size: 14px;
+    max-width: 22em;
+    text-wrap: balance;
+  }
+}
+@media (max-width: 365px) {
+  .send svg {
+    display: none;
+  }
+  .send {
+    min-width: 22cqw;
+  }
+  .address {
+    gap: 2cqw;
+  }
+  .line label {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .subscription * {
+    transition: none !important;
+  }
+  .subscription .send:enabled:is(:hover, :active),
+  .subscription .send:enabled:hover svg {
+    transform: none;
+  }
+}

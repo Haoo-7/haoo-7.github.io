@@ -47,6 +47,7 @@
 }
 @media (max-width: 767px) {
   :root { --cat-w: 88px; }
+  .end-actions:has([data-subscribe-link]:not([hidden])) .tailtip { width: 56px; }
   .end-line.has-tail { height: auto; padding-bottom: 140px; }
   .end-line.has-tail .tag { padding-right: 56px; } /* 两行的标语别压到右边垂着的尾巴 */
 }

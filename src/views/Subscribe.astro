@@ -1,0 +1,62 @@
+---
+import Base from '../layouts/Base.astro';
+import { pathFor, type Lang } from '../i18n/lang';
+import { subscription } from '../i18n/subscribe';
+import '../styles/subscribe.css';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = subscription[lang];
+const enabled = Boolean(import.meta.env.PUBLIC_API_BASE?.trim());
+---
+<Base lang={lang} title="Subscribe" description={t.title} active="/subscribe/" hello={false}>
+  <section class="subscription" aria-label={t.title}>
+    <div class="stage">
+      <form class="envelope" novalidate aria-label={t.title}>
+        <img class="texture" alt="" src="/images/subscribe/paper.webp">
+        <div class="inside">
+          <p class="from mono" lang="en">From Haoo · <span>Guangzhou</span></p>
+          <h1 class="salute" lang="en">Dear <em>reader,</em></h1>
+          <p class="offer">{t.offer}</p>
+          <div class="address">
+            <div class="line"><label for="email" lang="en">To</label><input id="email" type="email" inputmode="email" aria-label={t.email} autocomplete="email" aria-describedby="hint" maxlength="254" placeholder="you@example.com" required autocapitalize="none" spellcheck="false"></div>
+            <button class="send" type="submit" aria-label={t.send} disabled><span lang="en">Send</span>
+              <svg viewBox="0 0 32 30" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" aria-hidden="true"><path d="m1 12 29-10-9 26-7-10-5 5 1-8Z M10 15 30 2 14 18 M9 23l5-5"/></svg>
+            </button>
+          </div>
+          <p class="aside" id="hint" role="status">{enabled ? t.hint : t.unavailable}</p>
+          <svg class="sign" viewBox="0 0 130 54" fill="none" stroke="#171715" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path stroke-width="2.35" d="M4 26Q30 1 32 6Q33 10 12 45M6 35Q35 25 51 23M57 6Q31 40 36 43Q38 45 53 31M67 29Q66 19 53 31Q40 48 56 39L69 26Q60 45 69 39L80 29C79 22 67 39 75 41C83 43 90 22 81 28Q78 35 96 29C96 22 84 40 92 41C102 41 107 21 97 28Q94 36 125 26"/>
+            <path stroke-width="1.45" d="M23 49Q57 42 114 44"/>
+          </svg>
+        </div>
+      </form>
+      <div class="receipt" hidden inert>
+        <h2 tabindex="-1" lang="en" aria-label="Off it goes." aria-describedby="inbox">
+          <canvas class="hand" width="1500" height="480" aria-hidden="true">Off it goes.</canvas>
+        </h2>
+        <p id="inbox">{t.inbox}</p>
+        <div class="again" lang="en">
+          <button type="button" id="dev-confirm" hidden>Confirm locally</button>
+          <button type="button" id="reset">Change email</button>
+        </div>
+      </div>
+      <div id="subscription-check"></div>
+      <noscript><p>{t.noScript}</p></noscript>
+    </div>
+    <div data-manage hidden>
+      <h1 lang="en" tabindex="-1"></h1>
+      <p id="manage-status" role="status"></p>
+      <button id="manage-action" type="button" lang="en"></button>
+      <div class="again" lang="en">
+        <a href={pathFor('/subscribe/', lang)} data-return>Back to subscribe</a>
+        <a href={pathFor('/writing/', lang)}>All writing →</a>
+      </div>
+    </div>
+  </section>
+  <canvas id="flight" aria-hidden="true" hidden></canvas>
+</Base>
+
+<script>
+  import '../scripts/subscribe';
+</script>

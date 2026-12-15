@@ -1,8 +1,9 @@
 // 使用 wrangler secret put 配置：EMAIL_HMAC_SECRET、WECHAT_TOKEN、
-// TURNSTILE_SECRET_KEY、RESEND_API_KEY、RESEND_FROM_EMAIL、ADMIN_NOTIFICATION_EMAIL。
+// TURNSTILE_SECRET_KEY、RESEND_API_KEY、RESEND_FROM_EMAIL、ADMIN_NOTIFICATION_EMAIL、QQ_SMTP_AUTH_CODE。
 {
   "name": "haoo-blog-api",
   "main": "src/index.ts",
+  "compatibility_flags": ["nodejs_compat"],
   "compatibility_date": "2026-10-01",
   "routes": [
     { "pattern": "api.haoo.dpdns.org", "custom_domain": true }
@@ -16,7 +17,7 @@
     }
   ],
   "ai": { "binding": "AI" },
-  "triggers": { "crons": ["17 3 * * *", "*/15 * * * *"] },
+  "triggers": { "crons": ["17 3 * * *", "*/15 * * * *", "7,22,37,52 * * * *"] },
   "vars": {
     "AI_MODERATION_ENABLED": "true",
     "ALLOWED_ORIGINS": "https://haoo-7.github.io,http://localhost:4321,http://127.0.0.1:4321"

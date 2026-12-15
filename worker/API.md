@@ -38,6 +38,22 @@ API 与站点不同站。下列路径都以 API 域名为 base URL，站点仍�
 {"success":false,"error":{"code":"VALIDATION_ERROR","message":"缺少访客标识，请刷新页面。","recoverable":true}}
 ```
 
+## 新文章邮件订阅
+
+订阅独立于评论验证。四个接口均无需访客头或会话头，POST 使用 JSON。
+
+| 方法与路径 | 请求体 | 成功响应 |
+| --- | --- | --- |
+| `GET /api/subscriptions/status` | 无 | `{"success":true,"data":{"enabled":true}}` |
+| `POST /api/subscriptions/request` | `{"email":"reader@example.com","lang":"zh","turnstileToken":"<token>"}` | `{"success":true,"data":{}}` |
+| `POST /api/subscriptions/confirm` | `{"token":"<确认令牌>"}` | 同上 |
+| `POST /api/subscriptions/unsubscribe` | `{"token":"<订阅 ID>.<签名>"}` | 同上 |
+
+- 生产环境需配置 `QQ_SMTP_AUTH_CODE`、`EMAIL_HMAC_SECRET` 与 `TURNSTILE_SECRET_KEY`。发件人为 `re11.zhou@qq.com`，QQ 授权码通过 Wrangler secret 设置。status 只反映配置是否齐全。本地未配置发信器时跳过人机验证并在新申请的 data 返回 `devToken`。
+- `lang` 为 `en` 或 `zh`。每个邮箱每分钟最多申请一次，滚动一小时最多五次，超出返回 `429 RATE_LIMITED`。已确认的邮箱收到相同的 API 成功响应，不重发邮件。发信失败返回 `503 EMAIL_UNAVAILABLE`。前端按 `error.recoverable` 决定能否重试。
+- 邮件链接使用 `/subscribe/#confirm=...` 或 `/subscribe/#unsubscribe=...`，中文路径加 `/zh` 前缀。打开链接后需点击按钮才会提交。确认令牌仅保存摘要，24 小时内限用一次，重新申请会替换。失效链接返回 `400 CODE_INVALID`。退订删除对应邮箱及其队列，旧签名不影响重新订阅。
+- 每日清除过期未确认记录。每小时第 7、22、37、52 分钟读取线上 `/subscription-feed.json`，按首次发现的构建时间选取已确认的收件人。每轮最多投递 8 封，失败后退避，最多尝试 5 次。按文章 slug 和订阅 ID 去重。上线前的两篇文章已在迁移中标记，改文不补发。
+
 ## 验证流程与错误
 
 邮箱验证行为不变：码有效期 10 分钟，发送间隔至少 60 秒，错误最多 5 次；仅本地未配置发信器时 request 额外返回 `devCode`。`methods.email` 表示 Resend 发信器与身份密钥已配置；`methods.wechat` 表示公众号 Token 与身份密钥已配置。
