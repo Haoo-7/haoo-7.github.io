@@ -56,6 +56,7 @@
 .posts li.on a.t { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
 .posts li.later { color: var(--ink-2); font-style: italic; font-size: 22px; }
 .desk .all { margin-top: 48px; }
+.desk .all + .all { margin-left: 24px; }
 
 /* 关于：一帧拆成三帧。默认就是拆好的样子，桌面端开着动效时由脚本先合上再随滚动拆开 */
 .about { display: grid; grid-template-columns: minmax(0, 1fr) var(--stage-w); align-items: start; min-height: 100svh; padding: 130px var(--x) 60px; --stage-w: min(calc(var(--page) * 760 / 1440), calc((100svh - 220px) * 760 / 680)); }

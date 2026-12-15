@@ -19,7 +19,7 @@
   border-radius: 0;
   touch-action: manipulation;
 }
-.subscription .send, #manage-action {
+.subscription .letter-send, #manage-action {
   background: var(--ink);
   color: #fff;
 }
@@ -77,7 +77,7 @@
   border-bottom-width: 2px;
   padding-bottom: 3px;
 }
-.stage {
+.letter-stage {
   width: min(774px, 88vw);
   position: relative;
   container-type: inline-size;
@@ -165,7 +165,7 @@
   color: #696964;
   opacity: 1;
 }
-.send {
+.letter-send {
   background: var(--ink);
   color: #fff;
   display: flex;
@@ -175,23 +175,23 @@
   min-width: 21cqw;
   transition: transform 0.16s;
 }
-.send:enabled:hover {
+.letter-send:enabled:hover {
   transform: translateY(-2px);
 }
-.send:enabled:active {
+.letter-send:enabled:active {
   transform: translateY(1px);
 }
-.send span {
+.letter-send span {
   font: 500 clamp(15px, 2.2cqw, 18px)/1 var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
-.send svg {
+.letter-send svg {
   width: 3.35cqw;
   min-width: 22px;
   transition: transform 0.26s cubic-bezier(0.2, 0.65, 0.3, 1);
 }
-.send:enabled:hover svg {
+.letter-send:enabled:hover svg {
   transform: translate(3px, -3px) rotate(-9deg);
 }
 .aside {
@@ -263,7 +263,7 @@
   }
 }
 @media (max-width: 640px) {
-  .stage {
+  .letter-stage {
     width: 89vw;
   }
   .envelope {
@@ -314,13 +314,13 @@
   .line label {
     font-size: 6cqw;
   }
-  .send {
+  .letter-send {
     min-width: 27cqw;
   }
-  .send span {
+  .letter-send span {
     font-size: 14px;
   }
-  .send svg {
+  .letter-send svg {
     min-width: 18px;
   }
   .aside {
@@ -341,10 +341,10 @@
   }
 }
 @media (max-width: 365px) {
-  .send svg {
+  .letter-send svg {
     display: none;
   }
-  .send {
+  .letter-send {
     min-width: 22cqw;
   }
   .address {
@@ -358,8 +358,30 @@
   .subscription * {
     transition: none !important;
   }
-  .subscription .send:enabled:is(:hover, :active),
-  .subscription .send:enabled:hover svg {
+  .subscription .letter-send:enabled:is(:hover, :active),
+  .subscription .letter-send:enabled:hover svg {
     transform: none;
   }
+}
+
+/* Keep the letter in the reading flow, with space for its tilted corners. */
+.subscription-inline {
+  min-height: 0;
+  margin-inline: var(--x);
+  padding: clamp(72px, 8vw, 116px) 0;
+  border-top: 1px solid var(--rule);
+  grid-template-columns: minmax(0, 1fr);
+  scroll-margin-top: 64px;
+}
+.subscription-inline .letter-stage {
+  width: min(100%, 774px);
+}
+.notes .subscription-inline {
+  margin-inline: 0;
+  border-top: 0;
+  padding: clamp(54px, 6vw, 80px) 0;
+  border-bottom: 1px solid var(--rule);
+}
+@media print {
+  .subscription-inline, #flight { display: none; }
 }

@@ -42,7 +42,7 @@ function manage(action: Action, token: string) {
   const button = $<HTMLButtonElement>('#manage-action')!;
   const confirm = action === 'confirm';
   const invalid = confirm ? t.expired : t.outdated;
-  $('.stage')!.hidden = true;
+  $('.letter-stage')!.hidden = true;
   panel.hidden = false;
   heading.textContent = confirm ? 'Confirm subscription' : 'Unsubscribe';
   button.textContent = confirm ? 'Confirm' : 'Unsubscribe';
@@ -132,7 +132,7 @@ async function challenge() {
 function subscribe() {
   const form = $<HTMLFormElement>('.envelope')!;
   const input = $<HTMLInputElement>('#email')!;
-  const send = $<HTMLButtonElement>('.envelope .send')!;
+  const send = $<HTMLButtonElement>('.envelope .letter-send')!;
   const hint = $('#hint')!;
   const feedback = (message: string, error = false) => {
     hint.textContent = message;
@@ -187,7 +187,10 @@ function subscribe() {
       const local = $('#dev-confirm')!;
       local.hidden = !devToken;
       $('#inbox')!.textContent = devToken ? t.local : t.inbox;
-      if (devToken) local.onclick = () => manage('confirm', devToken);
+      if (devToken) local.onclick = () => {
+        if ($('[data-manage]')) manage('confirm', devToken);
+        else location.href = (lang === 'zh' ? '/zh' : '') + '/subscribe/#confirm=' + encodeURIComponent(devToken);
+      };
       const receipt = $('.receipt')!;
       try {
         const { fly, reset } = await import('./subscribe-flight.js');
@@ -225,5 +228,15 @@ function openEmailLink() {
   return true;
 }
 
-if (!openEmailLink()) subscribe();
-window.addEventListener('hashchange', openEmailLink);
+const letter = $('#subscribe');
+if (letter?.classList.contains('subscription-inline')) {
+  const observer = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    observer.disconnect();
+    subscribe();
+  }, { rootMargin: '800px' });
+  observer.observe(letter);
+} else if (letter) {
+  if (!openEmailLink()) subscribe();
+  window.addEventListener('hashchange', openEmailLink);
+}

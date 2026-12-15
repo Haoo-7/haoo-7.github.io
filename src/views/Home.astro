@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import SubscriptionLetter from '../components/SubscriptionLetter.astro';
 import Tray from '../components/Tray.astro';
 import Reader from '../components/Reader.astro';
 import Hello from '../components/Hello.astro';
@@ -101,6 +102,7 @@ const items = posts.map((post, i) => readerItem(post, i, posts.length, lang));
         <li class="later">{t.home.writing}</li>
       </ol>
       <a class="go mono all" href={pathFor('/writing/', lang)} lang="en">All writing →</a>
+      <a class="go mono all" href="#subscribe" lang="en">Subscribe ↓</a>
     </div>
   </section>
 
@@ -147,6 +149,7 @@ const items = posts.map((post, i) => readerItem(post, i, posts.length, lang));
   </section>
 
   <Hello lang={lang} fig="08" more={{ label: 'More about me →', href: pathFor('/about/#contact', lang) }} />
+  <SubscriptionLetter lang={lang} inline />
   <TailTip lang={lang} slot="end" />
 </Base>
 

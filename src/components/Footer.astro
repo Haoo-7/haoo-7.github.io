@@ -42,13 +42,13 @@ const current = Astro.url.pathname.replace(/^\/zh(?=\/|$)/, '');
 
 <script>
   import { subscriptionAvailable } from '../scripts/subscription-status';
-  const links = document.querySelectorAll<HTMLElement>('[data-subscribe-link]');
-  const observer = new IntersectionObserver(entries => {
-    if (!entries.some(entry => entry.isIntersecting)) return;
-    observer.disconnect();
-    subscriptionAvailable().then(enabled => {
-      if (enabled) links.forEach(link => { link.hidden = false; });
-    });
-  }, { rootMargin: '800px' });
-  links.forEach(link => observer.observe(link.parentElement!));
+  const link = document.querySelector<HTMLElement>('.end [data-subscribe-link]');
+  if (link && !document.getElementById('subscribe')) {
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      subscriptionAvailable().then(enabled => { link.hidden = !enabled; });
+    }, { rootMargin: '800px' });
+    observer.observe(link.parentElement!);
+  }
 </script>

@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import SubscriptionLetter from '../components/SubscriptionLetter.astro';
 import Reader from '../components/Reader.astro';
 import { postMeta, readerItem } from '../data/posts';
 import { pathFor, type Lang } from '../i18n/lang';
@@ -22,6 +23,7 @@ const years = [...new Set(posts.map((p) => p.data.pubDate.getFullYear()))];
     <p class="kick mono" lang="en"><b>Writing</b><span>{posts.length} pieces{lang === 'en' && ' · In Chinese, with English notes'}</span></p>
     <h1 class="p-h1" data-split lang="en">Written <em>down.</em></h1>
     <p class="p-lede" data-rise>{t.writing.intro}</p>
+    <a class="go mono" href="#subscribe" lang="en">Subscribe ↓</a>
   </header>
 
   <div class="wl">
@@ -49,6 +51,7 @@ const years = [...new Set(posts.map((p) => p.data.pubDate.getFullYear()))];
       <p class="wl-cap mono" aria-hidden="true" lang="en">Fig. <b>05</b> The reader, on the desk</p>
     </div>
   </div>
+  <SubscriptionLetter lang={lang} inline />
 </Base>
 
 <script>

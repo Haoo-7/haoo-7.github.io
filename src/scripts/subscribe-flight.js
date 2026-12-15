@@ -107,14 +107,14 @@ function texture(side) {
   write('input', input.value || input.placeholder, input.value ? '#121212' : '#696964');
   write('.aside');
   const field = rect($('.line')),
-    button = rect($('.send'));
+    button = rect($('.letter-send'));
   g.fillStyle = '#121212';
   g.fillRect(field.x, field.y + field.h - 1, field.w, 1);
   g.fillRect(button.x, button.y, button.w, button.h);
-  write('.send span', 'SEND', '#fff');
+  write('.letter-send span', 'SEND', '#fff');
   for (const [sel, sw, sh] of [
     ['.sign', 130, 54],
-    ['.send svg', 32, 30],
+    ['.letter-send svg', 32, 30],
   ]) {
     const svg = $(sel),
       box = rect(svg);
